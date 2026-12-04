@@ -2,78 +2,530 @@
 <html lang="de">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#111827">
   <title>Royal Chess</title>
   <style>
-    :root{--bg:#111827;--panel:#1f2937;--panel2:#273449;--text:#f8fafc;--muted:#9ca3af;--accent:#f59e0b;--gold:#fbbf24;--good:#22c55e;--danger:#ef4444}
-    *{box-sizing:border-box}body{margin:0;font-family:Inter,Segoe UI,sans-serif;background:radial-gradient(circle at top,#1e293b 0,#111827 55%,#090d14 100%);color:var(--text);min-height:100vh}button,input,select{font:inherit}.app{max-width:1180px;margin:auto;min-height:100vh}.topbar{height:76px;padding:12px 20px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #ffffff12;background:#111827cc;position:sticky;top:0;z-index:20}.brand{display:flex;gap:12px;align-items:center;font-size:22px;font-weight:800}.brandMark{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(135deg,#fbbf24,#b45309)}.stats{display:flex;gap:8px}.stat{background:#ffffff0b;border:1px solid #ffffff12;border-radius:12px;padding:8px 12px;text-align:center}.stat b{display:block;color:var(--gold)}main{padding:24px}.screen{display:none}.screen.active{display:block}.hero{text-align:center;padding:44px 16px 28px}.hero h1{font-size:42px;margin:0 0 10px}.hero p{color:var(--muted);margin:0}.menuGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;max-width:760px;margin:24px auto}.menuCard{border:1px solid #ffffff16;background:linear-gradient(145deg,#263449,#172033);border-radius:18px;padding:28px;cursor:pointer;transition:.2s;text-align:left}.menuCard:hover{transform:translateY(-4px);border-color:#fbbf24;box-shadow:0 16px 40px #0004}.menuCard .icon{font-size:36px}.menuCard h2{margin:12px 0 6px}.menuCard p{margin:0;color:var(--muted)}.panel{background:#1c2738;border:1px solid #ffffff12;border-radius:18px;padding:20px}.toolbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}.toolbar h2{margin:0}.back,.btn,.tab{border:0;border-radius:10px;padding:10px 14px;color:white;background:#334155;cursor:pointer}.back:hover,.btn:hover,.tab:hover{filter:brightness(1.12)}.btn.primary{background:linear-gradient(135deg,#d97706,#f59e0b);font-weight:800}.btn.danger{background:#991b1b}.btn:disabled{opacity:.45;cursor:not-allowed}.botGrid,.shopGrid,.optionGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}.botCard,.shopCard,.optionCard{background:#263449;border:1px solid #ffffff12;border-radius:14px;padding:15px;cursor:pointer}.botCard.selected,.shopCard.selected,.optionCard.selected{border-color:var(--gold);box-shadow:0 0 0 2px #fbbf2433}.botTop{display:flex;justify-content:space-between}.elo{color:var(--gold);font-weight:800}.botCard p{color:var(--muted);font-size:13px}.tabs{display:flex;gap:8px;overflow:auto;margin-bottom:16px}.tab.active{background:var(--accent);color:#111827;font-weight:800}.shopCard{cursor:default}.preview{height:108px;border-radius:10px;display:grid;place-items:center;margin-bottom:10px;overflow:hidden}.preview.boardPreview{background:conic-gradient(#d9b382 25%,#8c5e3c 0 50%,#d9b382 0 75%,#8c5e3c 0);background-size:50px 50px}.preview.piecesPreview{font-size:52px}.shopCard h3{margin:7px 0}.price{color:var(--gold);font-weight:800}.cardActions{display:flex;gap:7px;margin-top:10px}.cardActions button{flex:1}.gameLayout{display:grid;grid-template-columns:minmax(280px,680px) 260px;gap:18px;justify-content:center}.boardWrap{max-width:680px;width:100%;margin:auto}.board{width:100%;aspect-ratio:1;display:grid;grid-template-columns:repeat(8,1fr);border:5px solid #3f3024;border-radius:8px;overflow:hidden;box-shadow:0 20px 50px #0007}.square{position:relative;border:0;padding:0;display:grid;place-items:center;font-size:clamp(28px,7vw,62px);cursor:pointer;line-height:1}.square.light{background:#e7d0a5}.square.dark{background:#946b46}.square.selected{box-shadow:inset 0 0 0 5px #facc15}.square.last{box-shadow:inset 0 0 0 5px #22c55e88}.square.possible:after{content:"";width:24%;height:24%;border-radius:50%;background:#22c55eaa;position:absolute}.piece{filter:drop-shadow(0 3px 2px #0008);pointer-events:none}.sidePanel{display:flex;flex-direction:column;gap:12px}.statusBox{padding:14px;border-radius:12px;background:#263449;text-align:center}.statusBox strong{display:block;font-size:18px;margin-bottom5px}.captured{min-height:54px;font-size:22px;line-height:1.5}.board.flip{transform:rotate(180deg)}.board.flip .piece{transform:rotate(180deg)}.modal{position:fixed;inset:0;background:#0009;display:none;place-items:center;z-index:50;padding:20px}.modal.active{display:grid}.modalBox{width:min(480px,100%);background:#1f2937;border:1px solid #ffffff18;border-radius:18px;padding:20px}.row{display:flex;gap:8px}.field{width:100%;padding:11px;border-radius8px;border:1px solid #ffffff20;background:#111827;color:white;border-radius:9px}.profileGrid{display:grid;grid-template-columns:160px 1fr;gap:18px}.avatar{width:150px;height:150px;border-radius:50%;display:grid;place-items:center;font-size:64px;background:linear-gradient(135deg,#334155,#111827);border:4px solid var(--gold)}.settingRow{display:flex;align-items:center;justify-content:space-between;padding:15px 0;border-bottom:1px solid #ffffff10}.settingRow:last-child{border:0}.toggle{width:48px;height:26px;border-radius:20px;background:#475569;padding3px;cursor:pointer}.toggle i{display:block;width:20px;height:20px;border-radius50%;background:white;transition:.2s}.toggle.on{background:var(--good)}.toggle.on i{transform:translateX(22px)}.inventory{display:flex;gap8px;flex-wrap:wrap}.potionItem{background:#263449;border:1px solid #ffffff12;border-radius10px;padding:10px}.toast{position:fixed;left:50%;bottom:25px;transform:translate(-50%,100px);background:#263449;border:1px solid #ffffff20;border-radius12px;padding12px 18px;z-index100;transition:.3s}.toast.show{transform:translate(-50%,0)}@media(max-width:800px){.menuGrid{grid-template-columns:1fr}.gameLayout{grid-template-columns:1fr}.sidePanel{display:grid;grid-template-columns:1fr 1fr}.profileGrid{grid-template-columns:1fr}.avatar{margin:auto}.topbar{padding:8px 10px}.stats{gap:4px}.stat{padding6px}.stat span{display:none}.hero h1{font-size32px}main{padding12px}.sidePanel{grid-template-columns:1fr}}
+    :root {
+      color-scheme: dark;
+      --bg: #111827;
+      --surface: #1b2638;
+      --surface-raised: #263449;
+      --text: #f8fafc;
+      --muted: #aab4c3;
+      --gold: #fbbf24;
+      --accent: #d98719;
+      --border: #ffffff19;
+      --green: #22c55e;
+      --red: #ef4444;
+      --board-light: #ead7b3;
+      --board-dark: #956b47;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; color: var(--text); font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; background: radial-gradient(ellipse at 50% -10%, #273449, var(--bg) 62%, #090d14); }
+    button, select, input { font: inherit; }
+    button { color: inherit; }
+    .app { max-width: 1180px; min-height: 100vh; margin: auto; }
+    .topbar { position: sticky; top: 0; z-index: 5; min-height: 76px; padding: 12px 20px; display: flex; align-items: center; justify-content: space-between; gap: 14px; background: #111827ed; border-bottom: 1px solid var(--border); backdrop-filter: blur(14px); }
+    .brand { display: flex; align-items: center; gap: 12px; font-size: 22px; font-weight: 850; letter-spacing: -.5px; }
+    .brand-mark { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 13px; color: #fff; font-size: 28px; background: linear-gradient(145deg, #f8c34b, #a94e12); }
+    .top-stats { display: flex; gap: 8px; }
+    .stat { min-width: 82px; padding: 7px 12px; text-align: center; border: 1px solid var(--border); border-radius: 13px; background: #ffffff08; }
+    .stat span { display: block; color: var(--muted); font-size: 11px; }
+    .stat b { color: var(--gold); font-size: 19px; }
+    main { padding: 24px; }
+    .hero { padding: 38px 12px 20px; text-align: center; }
+    .hero h1 { margin: 0 0 10px; font-size: clamp(30px, 5vw, 46px); letter-spacing: -1.5px; }
+    .hero p, .muted { color: var(--muted); }
+    .menu-grid { width: min(780px, 100%); margin: 18px auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .menu-card { min-height: 150px; padding: 22px; text-align: left; cursor: pointer; border: 1px solid var(--border); border-radius: 18px; background: linear-gradient(145deg, #263449, #172033); transition: transform .18s, border-color .18s, box-shadow .18s; }
+    .menu-card:hover { transform: translateY(-3px); border-color: #fbbf2480; box-shadow: 0 14px 36px #0004; }
+    .menu-card .icon { font-size: 31px; }
+    .menu-card h2 { margin: 8px 0 5px; font-size: 20px; }
+    .menu-card p { margin: 0; color: var(--muted); font-size: 14px; }
+    .panel { padding: 20px; border: 1px solid var(--border); border-radius: 18px; background: #1b2638eF; }
+    .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 17px; }
+    .toolbar h2 { margin: 0; font-size: 23px; }
+    .btn, .back, .tab { padding: 10px 14px; border: 1px solid var(--border); border-radius: 10px; background: #34445b; cursor: pointer; transition: filter .15s, transform .15s; }
+    .btn:hover, .back:hover, .tab:hover { filter: brightness(1.13); }
+    .btn:active, .back:active { transform: scale(.98); }
+    .btn.primary { color: #201508; font-weight: 800; border: 0; background: linear-gradient(135deg, #f7c452, #e58b19); }
+    .btn.danger { background: #852d35; }
+    .btn:disabled { opacity: .48; cursor: default; }
+    .bot-grid, .shop-grid, .option-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: 12px; }
+    .bot-card, .option-card { padding: 14px; cursor: pointer; border: 1px solid var(--border); border-radius: 13px; background: #263449; }
+    .bot-card.selected, .option-card.selected { border-color: var(--gold); box-shadow: 0 0 0 2px #fbbf2430; }
+    .bot-top { display: flex; justify-content: space-between; gap: 8px; }
+    .elo, .price { color: var(--gold); font-weight: 800; }
+    .bot-card p { margin: 9px 0 0; color: var(--muted); font-size: 13px; }
+    .game-layout { display: grid; grid-template-columns: minmax(280px, 680px) minmax(220px, 270px); justify-content: center; align-items: start; gap: 18px; }
+    .board-wrap { width: 100%; max-width: 680px; margin: auto; }
+    .board { width: 100%; aspect-ratio: 1; display: grid; grid-template-columns: repeat(8, 1fr); overflow: hidden; border: 5px solid #493727; border-radius: 9px; box-shadow: 0 20px 50px #0007; }
+    .square { position: relative; display: grid; place-items: center; min-width: 0; padding: 0; border: 0; font-size: clamp(27px, 7.5vw, 65px); line-height: 1; cursor: pointer; }
+    .square.light { background: var(--board-light); }
+    .square.dark { background: var(--board-dark); }
+    .square.selected { box-shadow: inset 0 0 0 5px #facc15; }
+    .square.last { box-shadow: inset 0 0 0 4px #22c55e88; }
+    .square.legal::after { position: absolute; width: 22%; aspect-ratio: 1; content: ""; border-radius: 50%; background: #16a34a99; }
+    .square.legal.has-piece::after { width: 84%; background: transparent; border: 5px solid #16a34a99; }
+    .piece { position: relative; z-index: 1; filter: drop-shadow(0 2px 2px #0008); pointer-events: none; }
+    .game-side { display: flex; flex-direction: column; gap: 12px; }
+    .status { padding: 14px; text-align: center; border-radius: 12px; background: #263449; }
+    .status strong { display: block; margin-bottom: 4px; font-size: 17px; }
+    .captured { min-height: 35px; margin: 5px 0 12px; font-size: 23px; letter-spacing: 1px; overflow-wrap: anywhere; }
+    .modal { position: fixed; inset: 0; z-index: 20; display: none; place-items: center; padding: 18px; background: #000a; }
+    .modal.open { display: grid; }
+    .modal-box { width: min(480px, 100%); padding: 21px; border: 1px solid var(--border); border-radius: 17px; background: #1b2638; box-shadow: 0 20px 70px #0009; }
+    .modal-box h2 { margin-top: 0; }
+    .row { display: flex; gap: 9px; }
+    .row > * { flex: 1; }
+    .tabs { display: flex; gap: 8px; overflow-x: auto; margin-bottom: 16px; }
+    .tab { white-space: nowrap; }
+    .tab.active { color: #201508; border-color: transparent; background: var(--gold); font-weight: 800; }
+    .shop-card { padding: 13px; border: 1px solid var(--border); border-radius: 13px; background: #263449; }
+    .preview { height: 104px; display: grid; place-items: center; margin-bottom: 10px; overflow: hidden; border-radius: 10px; }
+    .preview.board-preview { background: conic-gradient(var(--preview-light) 25%, var(--preview-dark) 0 50%, var(--preview-light) 0 75%, var(--preview-dark) 0); background-size: 52px 52px; }
+    .preview.piece-preview { font-size: 48px; background: #111827; }
+    .shop-card h3 { margin: 7px 0; }
+    .shop-card p { color: var(--muted); font-size: 13px; }
+    .card-actions { display: flex; gap: 7px; margin-top: 10px; }
+    .card-actions button { flex: 1; }
+    .field { width: 100%; padding: 10px; color: var(--text); border: 1px solid var(--border); border-radius: 9px; background: #111827; }
+    .setting-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 14px 0; border-bottom: 1px solid var(--border); }
+    .setting-row:last-child { border-bottom: 0; }
+    .toggle { width: 48px; height: 26px; padding: 3px; border-radius: 20px; background: #475569; cursor: pointer; }
+    .toggle i { display: block; width: 20px; height: 20px; border-radius: 50%; background: white; transition: transform .18s; }
+    .toggle.on { background: #16a34a; }
+    .toggle.on i { transform: translateX(22px); }
+    .profile-grid { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 20px; }
+    .avatar { width: 140px; height: 140px; display: grid; place-items: center; border: 4px solid var(--gold); border-radius: 50%; font-size: 65px; background: linear-gradient(135deg, #334155, #111827); }
+    .history-row { padding: 9px 0; border-bottom: 1px solid var(--border); }
+    .inventory { display: flex; flex-wrap: wrap; gap: 9px; }
+    .potion-item { min-width: 170px; padding: 10px; border: 1px solid var(--border); border-radius: 10px; background: #263449; }
+    .toast { position: fixed; z-index: 40; bottom: 20px; left: 50%; max-width: calc(100vw - 28px); padding: 12px 18px; border: 1px solid var(--border); border-radius: 12px; background: #263449; opacity: 0; transform: translate(-50%, 80px); transition: .25s; pointer-events: none; }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+    .error-banner { margin: 12px 0; padding: 12px; color: #fee2e2; border: 1px solid #ef444466; border-radius: 10px; background: #7f1d1d66; }
+    body.light-theme { color-scheme: light; --bg: #eef2f7; --text: #172033; --muted: #586579; --border: #17203322; background: #eef2f7; }
+    body.light-theme .topbar { background: #f8faf0ed; }
+    body.light-theme .panel, body.light-theme .modal-box { background: #fff; }
+    body.light-theme .menu-card, body.light-theme .bot-card, body.light-theme .option-card, body.light-theme .shop-card, body.light-theme .status, body.light-theme .potion-item { background: #f1f5f9; }
+    @media (max-width: 800px) { main { padding: 15px; } .game-layout { grid-template-columns: minmax(0, 1fr); } .game-side { display: grid; grid-template-columns: 1fr 1fr; } .game-side .status { grid-column: 1 / -1; } .board-wrap { max-width: min(680px, calc(100vw - 32px)); } }
+    @media (max-width: 520px) { .topbar { min-height: 66px; padding: 8px 10px; } .brand { gap: 8px; font-size: 18px; } .brand-mark { width: 38px; height: 38px; } .stat { min-width: 62px; padding: 5px 8px; } .stat span { font-size: 10px; } .stat b { font-size: 16px; } .menu-grid { grid-template-columns: 1fr; } .menu-card { min-height: 120px; padding: 17px; } .toolbar { flex-wrap: wrap; } .toolbar h2 { font-size: 19px; } .panel { padding: 14px; } .profile-grid { grid-template-columns: 1fr; } .avatar { margin: auto; } .game-side { grid-template-columns: 1fr; } .game-side .status { grid-column: auto; } }
   </style>
 </head>
 <body>
-<div class="app">
-  <header class="topbar"><div class="brand"><div class="brandMark">♛</div> Royal Chess</div><div class="stats"><div class="stat"><span>ELO</span><b id="eloTop">1000</b></div><div class="stat"><span>🪙</span><b id="coinsTop">500</b></div></div></header>
-  <main id="main"></main>
-</div>
-<div class="modal" id="modal"></div><div class="toast" id="toast"></div>
-<script src="https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/chess.umd.js"></script>
-<script>
-const defaultState={elo:1000,coins:500,purchases:['classic-board','classic-pieces'],equippedBoard:'classic-board',equippedPieces:'classic-pieces',settings:{language:'de',theme:'black',sound:true,music:false,showCoins:true,devMode:false},stats:{wins:0,losses:0,draws:0,history:[]},inventory:{},activePotions:{},startHistory:[]};
-const state=Object.assign(structuredClone(defaultState),JSON.parse(localStorage.getItem('royalChessState')||'{}'));
-state.settings={...defaultState.settings,...state.settings};state.stats={...defaultState.stats,...state.stats};state.inventory={...state.inventory};state.activePotions={...state.activePotions};
-let game=new Chess(),selected=null,mode='friend',playerColor='w',selectedBot=0,botTimer=null,currentHistory=[],promoting=null;
-const bots=[['Easy',200,'Einsteiger: macht häufig einfache Fehler'],['Beginner',400,'Lernt die Grundzüge und sucht einfache Züge'],['Rookie',600,'Erkennt einige Figurenangriffe'],['Amateur',800,'Spieler mit soliden Grundkenntnissen'],['Intermediate',1000,'Stärkerer taktischer Gegner'],['Advanced',1200,'Analysiert mehrere gute Züge'],['Expert',1400,'Erfordert sorgfältiges Taktikspiel'],['Master',1600,'Sehr stark und konzeptionell'],['International Master',1800,'Elite-Level mit guter Berechnung'],['Grandmaster',2000,'Maximale Schwierigkeit und stärkste KI']];
-const boards=[['classic-board','Klassisch Braun',0,'classic'],['bw-board','Schwarz-Weiß',80,'bw'],['blue-board','Blau-Weiß',120,'blue'],['green-board','Grün-Weiß',120,'green'],['dark-board','Dunkel',180,'dark'],['gold-board','Gold',300,'gold'],['purple-board','Violett',220,'purple'],['navy-board','Navy',200,'navy']];
-const pieceSets=[['classic-pieces','Klassisch',0,'classic'],['modern-pieces','Modern',100,'modern'],['gold-pieces','Gold',300,'gold'],['silver-pieces','Silber',220,'silver'],['emerald-pieces','Smaragd',260,'emerald'],['ruby-pieces','Rubin',260,'ruby'],['crystal-pieces','Kristall',350,'crystal']];
-const boardStyles={classic:['#e7d0a5','#946b46'],bw:['#eee','#555'],blue:['#dbeafe','#3b82f6'],green:['#dcfce7','#15803d'],dark:['#475569','#0f172a'],gold:['#fde68a','#b45309'],purple:['#ddd6fe','#7c3aed'],navy:['#dbeafe','#1e3a8a']};
-const pieceStyles={classic:{w:'♔♕♖♗♘♙',b:'♚♛♜♝♞♟',size:''},modern:{w:'♚♛♜♝♞♟',b:'♚♛♜♝♞♟',size:''},gold:{w:'♔♕♖♗♘♙',b:'♚♛♜♝♞♟',size:''},silver:{w:'♔♕♖♗♘♙',b:'♚♛♜♝♞♟',size:''},emerald:{w:'♔♕♖♗♘♙',b:'♚♛♜♝♞♟',size:''},ruby:{w:'♔♕♖♗♘♙',b:'♚♛♜♝♞♟',size:''},crystal:{w:'♔♕♖♗♘♙',b:'♚♛♜♝♞♟',size:''}};
-const $=s=>document.querySelector(s), main=$('#main');
-function save(){localStorage.setItem('royalChessState',JSON.stringify(state));updateTop()}function updateTop(){ $('#eloTop').textContent=state.elo;$('#coinsTop').textContent=state.coins; }
-function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');setTimeout(()=>e.classList.remove('show'),2200)}
-function show(id){document.querySelectorAll('.screen').forEach(e=>e.classList.remove('active'));const e=$('#'+id);if(e)e.classList.add('active')}
-function escapeHtml(s){return s.replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":"&#39;",'"':'&quot;'}[c]))}
-function menu(){main.innerHTML=`<section class="screen active"><div class="hero"><h1>Bereit für die nächste Partie?</h1><p>Wähle deinen Spielmodus und stelle dich der Herausforderung.</p></div><div class="menuGrid"><div class="menuCard" onclick="modeSelect('bot')"><div class="icon">🤖</div><h2>Gegen einen Bot</h2><p>Spiele gegen zehn verschiedene KI-Stärken.</p></div><div class="menuCard" onclick="modeSelect('friend')"><div class="icon">👥</div><h2>Mit einem Freund</h2><p>Lokales Spiel zu zweit am selben Gerät.</p></div><div class="menuCard" onclick="shop()"><div class="icon">🛍️</div><h2>Shop</h2><p>Bretter, Figuren und Tränke freischalten.</p></div><div class="menuCard" onclick="settings()"><div class="icon">⚙️</div><h2>Einstellungen</h2><p>Sprache, Design und mehr.</p></div></div></section>`}
-function modeSelect(m){mode=m;if(m==='friend')friendSetup();else botSelect()}
-function botSelect(){main.innerHTML=`<section class="screen active"><div class="panel"><div class="toolbar"><button class="back" onclick="menu()">← Zurück</button><h2>Wähle einen Bot</h2></div><div class="botGrid">${bots.map((b,i)=>`<div class="botCard ${i===selectedBot?'selected':''}" onclick="selectedBot=${i};botSelect();"><div class="botTop"><b>${b[0]}</b><span class="elo">${b[1]} Elo</span></div><p>${b[2]}</p></div>`).join('')}</div><div style="text-align:right;margin-top:18px"><button class="btn primary" onclick="colorSelect()">Weiter: Farbe wählen</button></div></div></section>`}
-function friendSetup(){main.innerHTML=`<section class="screen active"><div class="panel" style="max-width680px;margin:auto"><div class="toolbar"><button class="back" onclick="menu()">← Zurück</button><h2>Lokales Spiel</h2></div><p>Das Brett dreht sich nach jedem Zug automatisch.</p><h3>Schachbrett auswählen</h3><div class="optionGrid">${boards.map(b=>`<div class="optionCard ${state.equippedBoard===b[0]?'selected':''}" onclick="equipBoard('${b[0]}')"><b>${b[1]}</b></div>`).join('')}</div><h3>Figuren auswählen</h3><div class="optionGrid">${pieceSets.map(p=>`<div class="optionCard ${state.equippedPieces===p[0]?'selected':''}" onclick="equipPieces('${p[0]}')"><b>${p[1]}</b></div>`).join('')}</div><div style="text-align:right;margin-top18px"><button class="btn primary" onclick="startGame('friend')">Partie starten</button></div></div></section>`}
-function colorSelect(){main.innerHTML=`<section class="screen active"><div class="panel" style="max-width680px;margin:auto"><div class="toolbar"><button class="back" onclick="botSelect()">← Zurück</button><h2>${bots[selectedBot][0]} · ${bots[selectedBot][1]} Elo</h2></div><div class="optionGrid"><div class="optionCard" onclick="playerColor='w';boardSelect()"><h2>♔ Weiß</h2><p>Du beginnst als Weiß.</p></div><div class="optionCard" onclick="playerColor='b';boardSelect()"><h2>♚ Schwarz</h2><p>Der Bot beginnt als Weiß.</p></div></div></div></section>`}
-function boardSelect(){main.innerHTML=`<section class="screen active"><div class="panel" style="max-width680px;margin:auto"><div class="toolbar"><button class="back" onclick="colorSelect()">← Zurück</button><h2>Brett & Figuren</h2></div><h3>Schachbrett</h3><div class="optionGrid">${boards.map(b=>`<div class="optionCard ${state.equippedBoard===b[0]?'selected':''}" onclick="equipBoard('${b[0]}')"><b>${b[1]}</b></div>`).join('')}</div><h3>Figuren</h3><div class="optionGrid">${pieceSets.map(p=>`<div class="optionCard ${state.equippedPieces===p[0]?'selected':''}" onclick="equipPieces('${p[0]}')"><b>${p[1]}</b></div>`).join('')}</div><div style="text-align:right;margin-top18px"><button class="btn primary" onclick="startGame('bot')">Spiel starten</button></div></div></section>`}
-function equipBoard(id){if(!state.purchases.includes(id)){toast('Dieses Brett ist noch nicht gekauft.');return}state.equippedBoard=id;save();toast('Brett ausgerüstet')}
-function equipPieces(id){if(!state.purchases.includes(id)){toast('Dieses Figuren-Set ist noch nicht gekauft.');return}state.equippedPieces=id;save();toast('Figuren ausgerüstet')}
-function startGame(m){mode=m;game=new Chess();selected=null;currentHistory=[];main.innerHTML=`<section class="screen active"><div class="toolbar"><button class="back" onclick="confirmQuit()">← Hauptmenü</button><button class="btn" onclick="undoMove()">Zug rückgängig</button><button class="btn" onclick="restartGame()">Neu starten</button></div><div class="gameLayout"><div class="boardWrap"><div class="board" id="board"></div></div><div class="sidePanel"><div class="statusBox"><strong id="status">Am Zug: Weiß</strong><div id="thinking"></div></div><div class="panel"><b>Geschlagene weiße Figuren</b><div class="captured" id="whiteCaptured"></div><b>Geschlagene schwarze Figuren</b><div class="captured" id="blackCaptured"></div></div></div></div></section>`;renderBoard();if(mode==='bot'&&playerColor==='b')setTimeout(botMove,500)}
-function pieceChar(piece){const map={w:{k:'♔',q:'♕',r:'♖',b:'♗',n:'♘',p:'♙'},b:{k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'}};return map[piece.color][piece.type]}
-function boardName(){return state.equippedBoard.replace(/-board$/,'')||'classic'}
-function renderBoard(){const boardEl=$('#board');if(!boardEl)return;boardEl.className='board'+(mode==='friend'&&game.turn()==='b'?'':'')+(mode==='friend'&&game.turn()==='b'?' flip':'')+(mode==='bot'&&playerColor==='b'?' flip':'');boardEl.innerHTML='';const board=game.board();for(let displayRow=0;displayRow<8;displayRow++){for(let displayCol=0;displayCol<8;displayCol++){let row=displayRow,col=displayCol;if((mode==='friend'&&game.turn()==='b')||(mode==='bot'&&playerColor==='b')){row=7-displayRow;col=7-displayCol}const square='abcdefgh'[col]+(8-row);const piece=board[row][col];const s=document.createElement('button');s.className='square '+((row+col)%2?'dark':'light');s.dataset.square=square;if(selected===square)s.classList.add('selected');if(game.history({verbose:true}).at(-1)?.from===square||game.history({verbose:true}).at(-1)?.to===square)s.classList.add('last');if(selected){const moves=game.moves({square:selected,verbose:true}).filter(m=>m.to===square);if(moves.length)s.classList.add('possible')}if(piece)s.innerHTML=`<span class="piece">${pieceChar(piece)}</span>`;const set=pieceSets.find(p=>p[0]===state.equippedPieces);if(piece&&set&&set[3]==='gold')s.querySelector('.piece').style.color=piece.color==='w'?'#fbbf24':'#b45309';if(piece&&set&&set[3]==='silver')s.querySelector('.piece').style.color=piece.color==='w'?'#f1f5f9':'#94a3b8';if(piece&&set&&set[3]==='emerald')s.querySelector('.piece').style.color=piece.color==='w'?'#ecfdf5':'#059669';if(piece&&set&&set[3]==='ruby')s.querySelector('.piece').style.color=piece.color==='w'?'#fee2e2':'#e11d48';if(piece&&set&&set[3]==='crystal')s.querySelector('.piece').style.filter='drop-shadow(0 3px 2px #0008) brightness(1.35)';s.onclick=()=>squareClick(square);boardEl.appendChild(s)}}const b=boardStyles[state.equippedBoard.replace('-board','')]||boardStyles.classic;boardEl.querySelectorAll('.light').forEach(x=>x.style.background=b[0]);boardEl.querySelectorAll('.dark').forEach(x=>x.style.background=b[1]);updateStatus();updateCaptured()}
-function squareClick(sq){if(game.isGameOver())return;if(mode==='bot'&&game.turn()!==playerColor)return;if(selected){const moves=game.moves({square:selected,verbose:true}).filter(m=>m.to===sq);if(moves.length){if(moves.some(m=>m.promotion)){promoting={from:selected,to:sq};showPromotion();return}makeMove({from:selected,to:sq}) ;return}}const piece=game.get(sq);if(piece&&(mode==='friend'||piece.color===playerColor)&&piece.color===game.turn())selected=sq;else selected=null;renderBoard()}
-function makeMove(move){if(game.isGameOver())return;try{game.move({...move,promotion:move.promotion||'q'});selected=null;currentHistory.push(move);renderBoard();if(game.isGameOver()){finishGame();return}if(mode==='bot')setTimeout(botMove,350)}catch(e){toast('Ungültiger Zug')}}
-function showPromotion(){const modal=$('#modal');modal.className='modal active';modal.innerHTML=`<div class="modalBox"><h3>Bauernumwandlung</h3><div class="optionGrid"><div class="optionCard" onclick="promote('q')">♕ Dame</div><div class="optionCard" onclick="promote('r')">♖ Turm</div><div class="optionCard" onclick="promote('b')">♗ Läufer</div><div class="optionCard" onclick="promote('n')">♘ Springer</div></div></div>`}
-function promote(p){promoting.promotion=p;makeMove(promoting);promoting=null;$('#modal').className='modal'}
-function updateStatus(){const el=$('#status');if(!el)return;let text=game.turn()==='w'?'Am Zug: Weiß':'Am Zug: Schwarz';if(game.isCheck())text+=' — Schach';if(game.isCheckmate())text=game.turn()==='w'?'Schwarz gewinnt — Matt':'Weiß gewinnt — Matt';if(game.isDraw())text='Remis';if(game.isStalemate())text='Patt';el.textContent=text}
-function updateCaptured(){if(!$('#whiteCaptured'))return;const hist=game.history({verbose:true});let wc='',bc='';hist.forEach(m=>{if(m.captured){if(m.color==='w')bc+=pieceChar({color:'b',type:m.captured});else wc+=pieceChar({color:'w',type:m.captured})}});$('#whiteCaptured').textContent=wc;$('#blackCaptured').textContent=bc}
-async function botMove(){if(game.isGameOver())return;if(game.turn()===playerColor)return;$('#thinking').textContent='Bot denkt...';const fen=game.fen();const move=await calculateBotMove(fen,selectedBot);if(move&&game.turn()!==playerColor){try{game.move(move);renderBoard();if(game.isGameOver())finishGame()}catch(e){}}$('#thinking').textContent='' }
-async function calculateBotMove(fen,idx){const temp=new Chess(fen);const moves=temp.moves({verbose:true});if(!moves.length)return null;const level=bots[idx][1];let pool=move=>{let score=0;const values={p:100,n:320,b:330,r:500,q:900,k:20000};if(move.captured)score+=values[move.captured]*12;if(move.san.includes('+'))score+=180;if(move.san.includes('#'))score+=10000;if(move.promotion)score+=values[move.promotion];const center=['d4','d5','e4','e5'];if(center.includes(move.to))score+=40;return score};const ranked=moves.map(m=>({m,score:pool(m)+Math.random()*Math.max(40,2200-level*0.9)})).sort((a,b)=>b.score-a.score);let randomChance=[0.38,0.34,0.30,0.25,0.20,0.15,0.10,0.06,0.03,0.01][idx];if(Math.random()<randomChance)return ranked[Math.floor(Math.random()*Math.min(moves.length,1+idx*2))].m;return ranked[0].m}
-function undoMove(){if(!game.history().length)return;if(mode==='bot'){while(game.history().length&&game.turn()===playerColor)game.undo();game.undo()}else{game.undo()}selected=null;renderBoard()}
-function restartGame(){clearTimeout(botTimer);startGame(mode)}
-function confirmQuit(){if(confirm('Zurück zum Hauptmenü?')){clearTimeout(botTimer);menu()}}
-function finishGame(){let result='draw',eloChange=0,coinsChange=0; if(game.isCheckmate()){const winner=game.turn()==='w'?'b':'w';if(mode==='friend')result=winner==='w'?'white':'black';else result=winner===playerColor?'win':'loss'}else result='draw';if(mode==='bot'){const botElo=bots[selectedBot][1];const old=state.elo;let delta=0;if(result==='win'){const k=32;const expected=1/(1+10**((botElo-old)/400));delta=Math.round(k*(1-expected));const cap=Math.max(0,botElo+200-old);delta=Math.min(delta,cap)}else if(result==='loss'){delta=-Math.round(24/(1+10**((old-botElo)/400)))}state.elo=Math.max(100,old+delta);eloChange=delta;if(delta>0){coinsChange=25+Math.floor(bots[selectedBot][1]/400)*5}else if(delta===0&&result==='win'){coinsChange=0}else if(result==='loss'){coinsChange=5}applyCoinModifiers(coinsChange);state.stats.history.unshift({date:new Date().toISOString(),bot:bots[selectedBot][0],result,eloDelta:delta});if(result==='win')state.stats.wins++;else if(result==='loss')state.stats.losses++;else state.stats.draws++;save()}const modal=$('#modal');modal.className='modal active';modal.innerHTML=`<div class="modalBox" style="text-align:center"><h2>${result==='win'?'Sieg!':result==='loss'?'Niederlage':result==='draw'?'Remis':result==='white'?'Weiß gewinnt!':'Schwarz gewinnt!'}</h2>${mode==='bot'?`<p>Vorherige Elo: ${state.elo-eloChange} · Elo-Änderung: ${eloChange>=0?'+'+eloChange:eloChange}</p><p>+${coinsChange} Münzen</p>`:''}<div class="row"><button class="btn primary" style="width:100%" onclick="restartGame();$('#modal').className='modal'">Nochmal spielen</button><button class="btn" style="width:100%" onclick="menu();$('#modal').className='modal'">Hauptmenü</button></div></div>`}
-function applyCoinModifiers(base){let coinBonus=0;Object.entries(state.activePotions).forEach(([key,v])=>{if(v&&v.endsAt>Date.now()&&key.startsWith('money'))coinBonus+=v.bonus})state.coins+=Math.round(base*(1+coinBonus/100));}
-function shop(){main.innerHTML=`<section class="screen active"><div class="panel"><div class="toolbar"><button class="back" onclick="menu()">← Zurück</button><h2>Shop · 🪙 <span id="shopCoins">${state.coins}</span></h2></div><div class="tabs"><button class="tab active" onclick="shopTab('elo')">Elo-Tränke</button><button class="tab" onclick="shopTab('money')">Geld-Tränke</button><button class="tab" onclick="shopTab('boards')">Schachbretter</button><button class="tab" onclick="shopTab('pieces')">Schachfiguren</button></div><div id="shopContent"></div></div></section>`;shopTab('elo')}
-function shopTab(tab){document.querySelectorAll('.tab').forEach((e,i)=>e.classList.toggle('active',['elo','money','boards','pieces'][i]===tab));const c=$('#shopContent');if(tab==='elo'||tab==='money'){const money=tab==='money';c.innerHTML=`<div class="shopGrid">${[5,15,30,60].map((m,i)=>`<div class="shopCard"><div class="preview piecesPreview">🧪</div><h3>${money?'Münz-':'Elo-'}Trank ${m} Min.</h3><div class="price">${200+(i*150)} Münzen</div><p>${money?'+'+(10+i*5)+'% Münzen':'+'+(10+i*5)+'% Elo-Bonus'}</p><button class="btn primary" onclick="buyPotion('${tab}',${m},${10+i*5},${200+i*150})">Kaufen</button></div>`).join('')}</div><h3>Inventar & aktive Tränke</h3><div class="inventory">${inventoryHtml(tab)}</div>`}else if(tab==='boards'){c.innerHTML=`<div class="shopGrid">${boards.map(b=>shopItemHtml(b,'board')).join('')}</div>`}else{c.innerHTML=`<div class="shopGrid">${pieceSets.map(p=>shopItemHtml(p,'pieces')).join('')}</div>`}}
-function inventoryHtml(type){const arr=Object.entries(state.inventory).filter(([k])=>k.startsWith(type+'-'));if(!arr.length)return'<span style="color:var(--muted)">Leeres Inventar</span>';return arr.map(([k,v])=>{const active=state.activePotions[k];const left=active?Math.max(0,Math.ceil((active.endsAt-Date.now())/60000))+' Min.':'';return`<div class="potionItem"><b>${k.replace(/-/g,' ')}</b><div>Stück: ${v.count}</div>${left?`<div style="color:var(--good)">${left} aktiv</div>`:`<button class="btn" onclick="activatePotion('${k}')">Aktivieren</button>`}${active?`<button class="btn danger" onclick="deactivatePotion('${k}')">Deaktivieren</button>`:''}</div>`}).join('')}
-function shopItemHtml(item,type){const bought=state.purchases.includes(item[0]),equipped=(type==='board'?state.equippedBoard===item[0]:state.equippedPieces===item[0]);return`<div class="shopCard"><div class="preview ${type==='board'?'boardPreview':'piecesPreview'}">${type==='pieces'?'♔♕♖♗♘♙':''}</div><h3>${item[1]}</h3><div class="price">${item[2]===0?'Kostenlos':item[2]+' Münzen'}</div><div class="cardActions">${bought?`<button class="btn primary" onclick="${type==='board'?`equipBoard('${item[0]}')`:`equipPieces('${item[0]}')`}" ${equipped?'disabled':''}>${equipped?'Ausgerüstet':'Ausrüsten'}</button>`:`<button class="btn primary" onclick="buyItem('${item[0]}',${item[2]},'${type}')">Kaufen</button>`}</div></div>`}
-function buyItem(id,price,type){if(state.purchases.includes(id))return;if(state.coins<price){toast('Nicht genug Münzen');return}state.coins-=price;state.purchases.push(id);save();if(type==='board')equipBoard(id);else equipPieces(id);shopTab(type==='board'?'boards':'pieces');$('#shopCoins').textContent=state.coins}
-function buyPotion(type,minutes,bonus,price){const amount=prompt('Anzahl auswählen: 1, 10 oder eigene Zahl','1');const n=Math.max(1,parseInt(amount)||1);const total=price*n;if(state.coins<total){toast('Nicht genug Münzen');return}state.coins-=total;const key=`${type}-${minutes}-min-${bonus}`;if(!state.inventory[key])state.inventory[key]={count:0,minutes,bonus,type};state.inventory[key].count+=n;save();shopTab(type);$('#shopCoins').textContent=state.coins;toast(`${n} Trank/Tränke gekauft`)}
-function activatePotion(key){const item=state.inventory[key];if(!item||item.count<1)return;if(state.activePotions[key]?.endsAt>Date.now()){toast('Dieser Trank ist bereits aktiv');return}for(const [k,v] of Object.entries(state.activePotions)){if(v&&v.type===item.type&&v.endsAt>Date.now()){toast('Nur ein Trank dieser Kategorie kann aktiv sein');return}}item.count--;state.activePotions[key]={minutes:item.minutes,bonus:item.bonus,type:item.type,endsAt:Date.now()+item.minutes*60000};save();shopTab(item.type);toast('Trank aktiviert')}
-function deactivatePotion(key){delete state.activePotions[key];save();const item=state.inventory[key];if(item)shopTab(item.type);toast('Trank deaktiviert')}
-function settings(){main.innerHTML=`<section class="screen active"><div class="panel" style="max-width760px;margin:auto"><div class="toolbar"><button class="back" onclick="menu()">← Zurück</button><h2>Einstellungen</h2></div><div class="settingRow"><span>Sprache</span><select class="field" style="width150px" onchange="state.settings.language=this.value;save()"><option value="de" ${state.settings.language==='de'?`selected`:''}>Deutsch</option><option value="en" ${state.settings.language==='en'?`selected`:''}>English</option></select></div><div class="settingRow"><span>Bildschirmdesign</span><select class="field" style="width150px" onchange="setTheme(this.value)"><option value="black" ${state.settings.theme==='black'?`selected`:''}>Schwarz</option><option value="white" ${state.settings.theme==='white'?`selected`:''}>Weiß</option></select></div>${toggleRow('sound','Sound','settings.sound')}${toggleRow('music','Musik','settings.music')}${toggleRow('showCoins','Münzestand','settings.showCoins')}<div class="settingRow"><span>Entwicklungsmodus</span><div class="toggle ${state.settings.devMode?'on':''}" onclick="toggleDev()"><i></i></div></div>${state.settings.devMode?`<div class="settingRow"><span>Test-Münzen hinzufügen</span><button class="btn primary" onclick="devCoins()">+1000 Münzen</button></div>`:''}</div></section>`}
-function toggleRow(id,label,path){const val=path==='settings.sound'?state.settings.sound:path==='settings.music'?state.settings.music:state.settings.showCoins;return`<div class="settingRow"><span>${label}</span><div class="toggle ${val?'on':''}" onclick="toggleSetting('${id}')"><i></i></div></div>`}
-function toggleSetting(id){if(id==='showCoins')state.settings.showCoins=!state.settings.showCoins;else state.settings[id]=!state.settings[id];save();settings()}
-function toggleDev(){state.settings.devMode=!state.settings.devMode;save();settings()}
-function devCoins(){if(!state.settings.devMode)return;state.coins+=1000;save();toast('+1000 Münzen');settings()}
-function setTheme(t){state.settings.theme=t;if(t==='white'){document.documentElement.style.setProperty('--bg','#e5e7eb');document.documentElement.style.setProperty('--text','#111827');document.documentElement.style.setProperty('--panel','#fff');document.documentElement.style.setProperty('--panel2','#e5e7eb')}else{document.documentElement.style.removeProperty('--bg');document.documentElement.style.removeProperty('--text');document.documentElement.style.removeProperty('--panel');document.documentElement.style.removeProperty('--panel2')}save()}
-function profile(){main.innerHTML=`<section class="screen active"><div class="panel"><div class="toolbar"><button class="back" onclick="menu()">← Zurück</button><h2>Profil</h2></div><div class="profileGrid"><div class="avatar">♚</div><div><h2>Schachspieler</h2><p><b>Elo:</b> ${state.elo}</p><p>Siege: ${state.stats.wins} · Niederlagen: ${state.stats.losses} · Remis: ${state.stats.draws}</p><h3>Letzte Ergebnisse</h3>${state.stats.history.slice(0,8).map(h=>`<div style="padding8px0;border-bottom1px solid #ffffff10"><b>${escapeHtml(h.bot)}</b> · ${h.result} · Elo ${h.eloDelta>=0?'+'+h.eloDelta:h.eloDelta}</div>`).join('')||'<p>Noch keine Partien</p>'}</div></div></div></section>`}
-// Menü um Profilzugang ergänzen
-const originalMenu=menu;menu=function(){main.innerHTML=`<section class="screen active"><div class="hero"><h1>Bereit für die nächste Partie?</h1><p>Wähle deinen Spielmodus und stelle dich der Herausforderung.</p></div><div class="menuGrid"><div class="menuCard" onclick="modeSelect('bot')"><div class="icon">🤖</div><h2>Gegen einen Bot</h2><p>Spiele gegen zehn verschiedene KI-Stärken.</p></div><div class="menuCard" onclick="modeSelect('friend')"><div class="icon">👥</div><h2>Mit einem Freund</h2><p>Lokales Spiel zu zweit am selben Gerät.</p></div><div class="menuCard" onclick="shop()"><div class="icon">🛍️</div><h2>Shop</h2><p>Bretter, Figuren und Tränke freischalten.</p></div><div class="menuCard" onclick="settings()"><div class="icon">⚙️</div><h2>Einstellungen</h2><p>Sprache, Design und mehr.</p></div><div class="menuCard" onclick="profile()" style="grid-column:1/-1"><div class="icon">♛</div><h2>Profil & Elo</h2><p>Aktuell ${state.elo} Elo · ${state.stats.wins} Siege · ${state.stats.losses} Niederlagen</p></div></div></section>`};
-updateTop();if(state.settings.theme==='white')setTheme('white');menu();
-</script>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand"><div class="brand-mark">♛</div><span>Royal Chess</span></div>
+      <div class="top-stats"><div class="stat"><span>ELO</span><b id="eloTop">1000</b></div><div class="stat" id="coinStat"><span>🪙 MÜNZEN</span><b id="coinsTop">500</b></div></div>
+    </header>
+    <main id="main"><div class="hero"><h1>Royal Chess</h1><p>Das Spiel wird geladen …</p></div></main>
+  </div>
+  <div class="modal" id="modal" aria-modal="true" role="dialog"></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script type="module">
+    // chess.js supplies legal moves, check/mate, castling, en-passant and promotions.
+    // The ESM URL avoids the missing/nonexistent UMD build used by the earlier page.
+    let ChessClass;
+    try {
+      ({ Chess: ChessClass } = await import('https://cdn.jsdelivr.net/npm/chess.js@1.4.0/+esm'));
+    } catch (error) {
+      console.error('Could not load chess.js:', error);
+      document.querySelector('#main').innerHTML = `<div class="error-banner"><b>Schachregeln konnten nicht geladen werden.</b><br>Bitte prüfe deine Internetverbindung und lade die Seite erneut. Die Schachbibliothek wird für gültige Züge benötigt.</div>`;
+    }
+
+    const STORAGE_KEY = 'royalChessStateV2';
+    const DEFAULTS = {
+      elo: 1000, coins: 500,
+      purchases: ['classic-board', 'classic-pieces'],
+      equippedBoard: 'classic-board', equippedPieces: 'classic-pieces',
+      settings: { language: 'de', theme: 'dark', sound: true, music: false, showCoins: true, devMode: false },
+      stats: { wins: 0, losses: 0, draws: 0, history: [] },
+      inventory: {}, activePotions: {}
+    };
+    function loadState() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+        return {
+          ...DEFAULTS, ...saved,
+          settings: { ...DEFAULTS.settings, ...(saved.settings || {}) },
+          stats: { ...DEFAULTS.stats, ...(saved.stats || {}) },
+          purchases: Array.isArray(saved.purchases) ? saved.purchases : [...DEFAULTS.purchases],
+          inventory: saved.inventory && typeof saved.inventory === 'object' ? saved.inventory : {},
+          activePotions: saved.activePotions && typeof saved.activePotions === 'object' ? saved.activePotions : {}
+        };
+      } catch (error) { console.warn('Saved data could not be read; using defaults.', error); return structuredClone(DEFAULTS); }
+    }
+    const state = loadState();
+    const bots = [
+      ['Easy', 200, 'Einsteiger: spielt einfache Züge und übersieht öfter Taktiken.'],
+      ['Beginner', 400, 'Lernt die Grundzüge und erkennt direkte Gewinne.'],
+      ['Rookie', 600, 'Sucht einfache Angriffe und schützt wichtige Figuren.'],
+      ['Amateur', 800, 'Solide Grundkenntnisse mit gelegentlichen Fehlern.'],
+      ['Intermediate', 1000, 'Berechnet kurze Varianten und entwickelt Figuren.'],
+      ['Advanced', 1200, 'Achtet auf Taktik, Material und Königssicherheit.'],
+      ['Expert', 1400, 'Wählt meist starke Kandidatenzüge.'],
+      ['Master', 1600, 'Starkes Positions- und Taktikspiel.'],
+      ['International Master', 1800, 'Sehr starke Berechnung und gute Zugauswahl.'],
+      ['Grandmaster', 2000, 'Höchste eingebaute Schwierigkeit; prüft mehrere Kandidatenzüge.']
+    ];
+    const boards = [
+      ['classic-board', 'Klassisch Braun', 0, '#ead7b3', '#956b47'], ['bw-board', 'Schwarz-Weiß', 80, '#eeeeee', '#555555'],
+      ['blue-board', 'Blau-Weiß', 120, '#dbeafe', '#3b82f6'], ['green-board', 'Grün-Weiß', 120, '#dcfce7', '#15803d'],
+      ['dark-board', 'Dunkel', 180, '#64748b', '#0f172a'], ['gold-board', 'Gold', 300, '#fde68a', '#b45309'],
+      ['purple-board', 'Violett', 220, '#ddd6fe', '#7c3aed'], ['navy-board', 'Navy', 200, '#dbeafe', '#1e3a8a']
+    ];
+    const pieceSets = [
+      ['classic-pieces', 'Klassisch', 0, '#f8fafc', '#151923'], ['modern-pieces', 'Modern', 100, '#f8fafc', '#151923'],
+      ['gold-pieces', 'Gold', 300, '#fbbf24', '#a94e12'], ['silver-pieces', 'Silber', 220, '#f1f5f9', '#64748b'],
+      ['emerald-pieces', 'Smaragd', 260, '#ecfdf5', '#059669'], ['ruby-pieces', 'Rubin', 260, '#fee2e2', '#e11d48'],
+      ['crystal-pieces', 'Kristall', 350, '#e0f2fe', '#38bdf8']
+    ];
+    const $ = (selector) => document.querySelector(selector);
+    const main = $('#main');
+    let game = ChessClass ? new ChessClass() : null;
+    let mode = 'friend';
+    let playerColor = 'w';
+    let selectedBot = 0;
+    let selectedSquare = null;
+    let promotionMove = null;
+    let finished = false;
+    let toastTimer;
+
+    function save() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+      catch (error) { console.warn('Could not save game data.', error); toast('Speichern fehlgeschlagen: Gerätespeicher ist nicht verfügbar.'); }
+      updateHeader();
+    }
+    function updateHeader() {
+      $('#eloTop').textContent = state.elo;
+      $('#coinsTop').textContent = state.coins;
+      $('#coinStat').hidden = !state.settings.showCoins;
+      document.body.classList.toggle('light-theme', state.settings.theme === 'light');
+    }
+    function toast(message) {
+      const element = $('#toast'); element.textContent = message; element.classList.add('show');
+      clearTimeout(toastTimer); toastTimer = setTimeout(() => element.classList.remove('show'), 2400);
+    }
+    function esc(value) { return String(value).replace(/[&<>"']/g, (char) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[char])); }
+    function setPage(html) { main.innerHTML = html; window.scrollTo({ top: 0, behavior: 'smooth' }); }
+    function menu() {
+      setPage(`<section>
+        <div class="hero"><h1>Bereit für die nächste Partie?</h1><p>Spiele gegen einen Bot oder fordere einen Freund am selben Gerät heraus.</p></div>
+        <div class="menu-grid">
+          <button class="menu-card" onclick="modeSelect('bot')"><span class="icon">🤖</span><h2>Gegen einen Bot</h2><p>Wähle aus zehn Schwierigkeitsstufen von 200 bis 2000 Elo.</p></button>
+          <button class="menu-card" onclick="modeSelect('friend')"><span class="icon">👥</span><h2>Mit einem Freund</h2><p>Lokales Spiel zu zweit. Die Ansicht wechselt nach jedem Zug.</p></button>
+          <button class="menu-card" onclick="shop()"><span class="icon">🛍️</span><h2>Shop</h2><p>Bretter, Figuren und Tränke mit Münzen kaufen.</p></button>
+          <button class="menu-card" onclick="settings()"><span class="icon">⚙️</span><h2>Einstellungen</h2><p>Darstellung, Sound und lokale Optionen anpassen.</p></button>
+          <button class="menu-card" style="grid-column:1/-1" onclick="profile()"><span class="icon">♛</span><h2>Profil & Ergebnisse</h2><p>${state.elo} Elo · ${state.stats.wins} Siege · ${state.stats.losses} Niederlagen · ${state.stats.draws} Remis</p></button>
+        </div>
+      </section>`);
+    }
+    function modeSelect(choice) { mode = choice; if (choice === 'bot') botSelect(); else friendSetup(); }
+    function botSelect() {
+      setPage(`<section class="panel"><div class="toolbar"><button class="back" onclick="menu()">← Zurück</button><h2>Wähle deinen Gegner</h2></div>
+        <div class="bot-grid">${bots.map((bot, index) => `<button class="bot-card ${index === selectedBot ? 'selected' : ''}" onclick="selectBot(${index})"><div class="bot-top"><b>${esc(bot[0])}</b><span class="elo">${bot[1]} Elo</span></div><p>${esc(bot[2])}</p></button>`).join('')}</div>
+        <div style="text-align:right;margin-top:18px"><button class="btn primary" onclick="colorSelect()">Weiter: Farbe wählen</button></div></section>`);
+    }
+    function selectBot(index) { selectedBot = index; botSelect(); }
+    function colorSelect() {
+      setPage(`<section class="panel" style="max-width:700px;margin:auto"><div class="toolbar"><button class="back" onclick="botSelect()">← Zurück</button><h2>${esc(bots[selectedBot][0])} · ${bots[selectedBot][1]} Elo</h2></div><p>Welche Farbe möchtest du spielen?</p><div class="option-grid">
+        <button class="option-card" onclick="chooseColor('w')"><h2>♔ Weiß</h2><p>Du machst den ersten Zug.</p></button><button class="option-card" onclick="chooseColor('b')"><h2>♚ Schwarz</h2><p>Der Bot beginnt als Weiß.</p></button></div></section>`);
+    }
+    function chooseColor(color) { playerColor = color; boardSelect(); }
+    function friendSetup() {
+      setPage(`<section class="panel" style="max-width:760px;margin:auto"><div class="toolbar"><button class="back" onclick="menu()">← Zurück</button><h2>Spiel mit einem Freund</h2></div><p class="muted">Zwei Personen spielen abwechselnd auf diesem Gerät. Das Brett dreht sich für den Spieler am Zug.</p>${loadoutPicker()}<div style="text-align:right;margin-top:18px"><button class="btn primary" onclick="startGame('friend')">Partie starten</button></div></section>`);
+    }
+    function boardSelect() {
+      setPage(`<section class="panel" style="max-width:760px;margin:auto"><div class="toolbar"><button class="back" onclick="colorSelect()">← Zurück</button><h2>Brett & Figuren</h2></div>${loadoutPicker()}<div style="text-align:right;margin-top:18px"><button class="btn primary" onclick="startGame('bot')">Spiel starten</button></div></section>`);
+    }
+    function loadoutPicker() {
+      return `<h3>Schachbrett</h3><div class="option-grid">${boards.map(item => `<button class="option-card ${state.equippedBoard === item[0] ? 'selected' : ''}" onclick="previewEquip('${item[0]}','board')"><b>${esc(item[1])}</b></button>`).join('')}</div><h3>Figuren</h3><div class="option-grid">${pieceSets.map(item => `<button class="option-card ${state.equippedPieces === item[0] ? 'selected' : ''}" onclick="previewEquip('${item[0]}','pieces')"><b>${esc(item[1])}</b></button>`).join('')}</div><p class="muted">Nur gekaufte Designs lassen sich ausrüsten. Kostenlose Designs sind bereits freigeschaltet.</p>`;
+    }
+    function previewEquip(id, type) {
+      if (!state.purchases.includes(id)) { toast('Dieses Design musst du zuerst im Shop kaufen.'); return; }
+      if (type === 'board') state.equippedBoard = id; else state.equippedPieces = id;
+      save(); mode === 'friend' ? friendSetup() : boardSelect();
+    }
+    function startGame(nextMode) {
+      if (!ChessClass) { toast('Schachbibliothek nicht geladen. Bitte neu laden.'); return; }
+      mode = nextMode; game = new ChessClass(); selectedSquare = null; finished = false; promotionMove = null;
+      setPage(`<section><div class="toolbar"><button class="back" onclick="confirmQuit()">← Hauptmenü</button><div class="row" style="flex:0 1 auto"><button class="btn" onclick="undoMove()">Zug zurück</button><button class="btn" onclick="restartGame()">Neu starten</button></div></div>
+        <div class="game-layout"><div class="board-wrap"><div id="board" class="board" role="grid" aria-label="Schachbrett"></div></div><aside class="game-side"><div class="status"><strong id="gameStatus">Am Zug: Weiß</strong><span id="thinking" class="muted"></span></div><div class="panel"><b>Geschlagene weiße Figuren</b><div id="capturedWhite" class="captured"></div><b>Geschlagene schwarze Figuren</b><div id="capturedBlack" class="captured"></div></div><div class="panel"><b>Partie</b><p id="gameInfo" class="muted">${mode === 'bot' ? `Gegner: ${esc(bots[selectedBot][0])} (${bots[selectedBot][1]} Elo)` : 'Lokales Freundespiel'}</p><p class="muted">${mode === 'friend' ? 'Ansicht wechselt nach jedem Zug.' : `Du spielst ${playerColor === 'w' ? 'Weiß' : 'Schwarz'}.`}</p></div></aside></div></section>`);
+      renderBoard();
+      if (mode === 'bot' && playerColor === 'b') setTimeout(botMove, 450);
+    }
+    function pieceSymbol(piece) {
+      const symbols = { w: { k:'♔', q:'♕', r:'♖', b:'♗', n:'♘', p:'♙' }, b: { k:'♚', q:'♛', r:'♜', b:'♝', n:'♞', p:'♟' } };
+      return symbols[piece.color][piece.type];
+    }
+    function renderBoard() {
+      const boardElement = $('#board'); if (!boardElement || !game) return;
+      boardElement.replaceChildren();
+      const rotate = (mode === 'friend' && game.turn() === 'b') || (mode === 'bot' && playerColor === 'b');
+      const board = game.board();
+      const history = game.history({ verbose: true });
+      const lastMove = history[history.length - 1];
+      const files = 'abcdefgh';
+      for (let displayRow = 0; displayRow < 8; displayRow++) {
+        for (let displayCol = 0; displayCol < 8; displayCol++) {
+          const row = rotate ? 7 - displayRow : displayRow;
+          const col = rotate ? 7 - displayCol : displayCol;
+          const squareName = files[col] + (8 - row);
+          const piece = board[row][col];
+          const square = document.createElement('button');
+          square.type = 'button'; square.className = `square ${(row + col) % 2 ? 'dark' : 'light'}`;
+          square.setAttribute('role', 'gridcell'); square.setAttribute('aria-label', `${squareName}${piece ? ', ' + piece.color + ' ' + piece.type : ''}`);
+          if (squareName === selectedSquare) square.classList.add('selected');
+          if (lastMove && (lastMove.from === squareName || lastMove.to === squareName)) square.classList.add('last');
+          if (selectedSquare) {
+            const legal = game.moves({ square: selectedSquare, verbose: true }).some(move => move.to === squareName);
+            if (legal) { square.classList.add('legal'); if (piece) square.classList.add('has-piece'); }
+          }
+          if (piece) {
+            const glyph = document.createElement('span'); glyph.className = 'piece'; glyph.textContent = pieceSymbol(piece);
+            const set = pieceSets.find(entry => entry[0] === state.equippedPieces);
+            if (set) glyph.style.color = piece.color === 'w' ? set[3] : set[4];
+            square.append(glyph);
+          }
+          square.addEventListener('click', () => handleSquare(squareName));
+          boardElement.append(square);
+        }
+      }
+      const style = boards.find(entry => entry[0] === state.equippedBoard) || boards[0];
+      document.documentElement.style.setProperty('--board-light', style[3]);
+      document.documentElement.style.setProperty('--board-dark', style[4]);
+      updateGameStatus(); updateCaptured();
+    }
+    function handleSquare(squareName) {
+      if (!game || game.isGameOver() || finished) return;
+      if (mode === 'bot' && game.turn() !== playerColor) return;
+      if (selectedSquare) {
+        const candidates = game.moves({ square: selectedSquare, verbose: true }).filter(move => move.to === squareName);
+        if (candidates.length) {
+          const promotion = candidates.some(move => move.promotion);
+          if (promotion) { promotionMove = { from: selectedSquare, to: squareName }; showPromotion(); return; }
+          makeMove({ from: selectedSquare, to: squareName }); return;
+        }
+      }
+      const piece = game.get(squareName);
+      selectedSquare = piece && piece.color === game.turn() ? squareName : null;
+      renderBoard();
+    }
+    function makeMove(move) {
+      if (!game || finished) return;
+      try {
+        game.move({ ...move, promotion: move.promotion || 'q' });
+        selectedSquare = null; closeModal(); renderBoard();
+        if (game.isGameOver()) { finishGame(); return; }
+        if (mode === 'bot') setTimeout(botMove, 320);
+      } catch (error) { console.warn('Illegal move rejected:', error); toast('Dieser Zug ist nicht erlaubt.'); }
+    }
+    function showPromotion() {
+      const side = game.turn();
+      const symbols = side === 'w' ? { q:'♕', r:'♖', b:'♗', n:'♘' } : { q:'♛', r:'♜', b:'♝', n:'♞' };
+      $('#modal').classList.add('open');
+      $('#modal').innerHTML = `<div class="modal-box"><h2>Bauernumwandlung</h2><p>Wähle eine Figur für deinen Bauern.</p><div class="option-grid">${Object.entries(symbols).map(([piece, symbol]) => `<button class="option-card" style="font-size:38px" onclick="promote('${piece}')">${symbol}<br><small>${piece === 'q' ? 'Dame' : piece === 'r' ? 'Turm' : piece === 'b' ? 'Läufer' : 'Springer'}</small></button>`).join('')}</div></div>`;
+    }
+    function promote(piece) { if (!promotionMove) return; makeMove({ ...promotionMove, promotion: piece }); promotionMove = null; }
+    function closeModal() { $('#modal').classList.remove('open'); $('#modal').replaceChildren(); }
+    function updateGameStatus() {
+      const element = $('#gameStatus'); if (!element) return;
+      let text = `Am Zug: ${game.turn() === 'w' ? 'Weiß' : 'Schwarz'}`;
+      if (game.isCheck()) text += ' — Schach';
+      if (game.isCheckmate()) text = `Schachmatt — ${game.turn() === 'w' ? 'Schwarz' : 'Weiß'} gewinnt`;
+      else if (game.isStalemate()) text = 'Patt';
+      else if (game.isDraw()) text = 'Remis';
+      element.textContent = text;
+    }
+    function updateCaptured() {
+      const white = $('#capturedWhite'), black = $('#capturedBlack'); if (!white || !black) return;
+      let whiteTaken = '', blackTaken = '';
+      for (const move of game.history({ verbose: true })) {
+        if (!move.captured) continue;
+        if (move.color === 'w') blackTaken += pieceSymbol({ color: 'b', type: move.captured });
+        else whiteTaken += pieceSymbol({ color: 'w', type: move.captured });
+      }
+      white.textContent = whiteTaken || '—'; black.textContent = blackTaken || '—';
+    }
+    function botMove() {
+      if (!game || finished || game.isGameOver() || game.turn() === playerColor) return;
+      const thinking = $('#thinking'); if (thinking) thinking.textContent = 'Bot denkt …';
+      const move = chooseBotMove(game, selectedBot);
+      if (move && !finished && game.turn() !== playerColor) {
+        try { game.move(move); renderBoard(); if (game.isGameOver()) finishGame(); }
+        catch (error) { console.error('Bot produced an invalid move:', error); }
+      }
+      if ($('#thinking')) $('#thinking').textContent = '';
+    }
+    const PIECE_VALUE = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 20000 };
+    function scoreMove(move, chess, strength) {
+      let score = move.captured ? PIECE_VALUE[move.captured] * 1.2 : 0;
+      if (move.promotion) score += PIECE_VALUE[move.promotion] - PIECE_VALUE.p;
+      if (move.san.includes('#')) score += 100000;
+      else if (move.san.includes('+')) score += 45;
+      const [file, rank] = [move.to.charCodeAt(0) - 97, Number(move.to[1]) - 1];
+      score += (3.5 - Math.abs(3.5 - file) + 3.5 - Math.abs(3.5 - rank)) * (strength / 8);
+      const next = new ChessClass(chess.fen());
+      try { next.move({ from: move.from, to: move.to, promotion: move.promotion || 'q' }); }
+      catch { return -Infinity; }
+      const replyMoves = next.moves({ verbose: true });
+      if (replyMoves.some(reply => reply.captured && reply.to === move.to)) score -= (100 - strength * 2.5);
+      return score;
+    }
+    function chooseBotMove(chess, index) {
+      const moves = chess.moves({ verbose: true }); if (!moves.length) return null;
+      const strength = index + 1;
+      const ranked = moves.map(move => ({ move, score: scoreMove(move, chess, strength) + (Math.random() - .5) * (11 - strength) * 34 }))
+        .sort((a, b) => b.score - a.score);
+      // Higher levels consider a smaller candidate pool; all levels remain legal.
+      const blunderChance = [0.34, 0.29, 0.24, 0.19, 0.15, 0.11, 0.08, 0.05, 0.025, 0.01][index];
+      if (Math.random() < blunderChance) return ranked[Math.floor(Math.random() * Math.min(ranked.length, Math.max(2, 11 - strength)))].move;
+      return ranked[0].move;
+    }
+    function undoMove() {
+      if (!game || !game.history().length || finished) return;
+      game.undo();
+      if (mode === 'bot' && game.history().length && game.turn() !== playerColor) game.undo();
+      selectedSquare = null; renderBoard();
+    }
+    function restartGame() { closeModal(); startGame(mode); }
+    function confirmQuit() { if (confirm('Partie beenden und zum Hauptmenü zurückkehren?')) { closeModal(); menu(); } }
+    function finishGame() {
+      if (finished) return; finished = true;
+      const draw = !game.isCheckmate();
+      const winner = draw ? null : (game.turn() === 'w' ? 'b' : 'w');
+      const result = draw ? 'draw' : (winner === playerColor ? 'win' : 'loss');
+      let eloDelta = 0, coinsEarned = 0, previousElo = state.elo;
+      if (mode === 'bot') {
+        const opponentElo = bots[selectedBot][1];
+        if (result === 'win') {
+          const base = Math.max(5, Math.min(35, Math.round(20 + (opponentElo - state.elo) * 0.04)));
+          const cap = Math.max(0, opponentElo + 200 - state.elo);
+          const bonus = activeBonus('elo');
+          eloDelta = Math.min(cap, Math.round(base * (1 + bonus / 100)));
+        } else if (result === 'loss') {
+          eloDelta = -Math.max(4, Math.min(30, Math.round(18 + (state.elo - opponentElo) * 0.015)));
+        }
+        state.elo = Math.max(100, state.elo + eloDelta);
+        coinsEarned = result === 'win' ? 30 + Math.floor(opponentElo / 100) : result === 'draw' ? 12 : 5;
+        coinsEarned = Math.round(coinsEarned * (1 + activeBonus('money') / 100));
+        state.coins += coinsEarned;
+        if (result === 'win') state.stats.wins++; else if (result === 'loss') state.stats.losses++; else state.stats.draws++;
+        state.stats.history.unshift({ date: new Date().toISOString(), bot: bots[selectedBot][0], result, previousElo, eloDelta, coinsEarned });
+        state.stats.history = state.stats.history.slice(0, 100);
+        save();
+      }
+      const heading = result === 'win' ? 'Du hast gewonnen!' : result === 'loss' ? 'Der Bot gewinnt' : (mode === 'friend' ? `Remis · ${winner === 'w' ? 'Weiß' : 'Schwarz'} gewinnt nicht` : 'Remis');
+      $('#modal').classList.add('open');
+      $('#modal').innerHTML = `<div class="modal-box" style="text-align:center"><h2>${heading}</h2>${mode === 'bot' ? `<p>Vorherige Elo: <b>${previousElo}</b> → <b>${state.elo}</b> (${eloDelta >= 0 ? '+' : ''}${eloDelta})</p><p>Verdiente Münzen: <b class="price">+${coinsEarned} 🪙</b></p>` : ''}<div class="row"><button class="btn primary" onclick="restartGame()">Nochmal spielen</button><button class="btn" onclick="menu();closeModal()">Hauptmenü</button></div></div>`;
+    }
+    function activeBonus(kind) {
+      let bonus = 0;
+      for (const [key, active] of Object.entries(state.activePotions)) {
+        if (!active || active.endsAt <= Date.now()) { delete state.activePotions[key]; continue; }
+        if (active.type === kind) bonus = Math.max(bonus, active.bonus);
+      }
+      return bonus;
+    }
+    function shop() {
+      setPage(`<section class="panel"><div class="toolbar"><button class="back" onclick="menu()">← Zurück</button><h2>Shop · 🪙 <span id="shopCoins">${state.coins}</span></h2></div>
+        <div class="tabs"><button class="tab active" onclick="shopTab('elo')">Elo-Tränke</button><button class="tab" onclick="shopTab('money')">Geld-Tränke</button><button class="tab" onclick="shopTab('boards')">Schachbretter</button><button class="tab" onclick="shopTab('pieces')">Schachfiguren</button></div><div id="shopContent"></div></section>`);
+      shopTab('elo');
+    }
+    function shopTab(tab) {
+      document.querySelectorAll('.tab').forEach(button => button.classList.toggle('active', button.getAttribute('onclick') === `shopTab('${tab}')`));
+      const content = $('#shopContent'); if (!content) return;
+      if (tab === 'elo' || tab === 'money') {
+        const isMoney = tab === 'money';
+        content.innerHTML = `<div class="shop-grid">${[5, 15, 30, 60].map((minutes, index) => {
+          const bonus = 10 + index * 5, price = 100 + index * 100;
+          return `<article class="shop-card"><div class="preview piece-preview">🧪</div><h3>${isMoney ? 'Münz-' : 'Elo-'}Trank · ${minutes} Min.</h3><div class="price">${price} Münzen</div><p>+${bonus}% ${isMoney ? 'Münzen' : 'Elo'} für abgeschlossene Bot-Partien.</p><button class="btn primary" onclick="buyPotion('${tab}',${minutes},${bonus},${price})">Kaufen</button></article>`;
+        }).join('')}</div><h3>Trank-Inventar</h3><div class="inventory">${inventoryHtml(tab)}</div>`;
+      } else {
+        const list = tab === 'boards' ? boards : pieceSets;
+        content.innerHTML = `<div class="shop-grid">${list.map(item => shopItemHtml(item, tab)).join('')}</div>`;
+      }
+    }
+    function inventoryHtml(type) {
+      const items = Object.entries(state.inventory).filter(([, item]) => item.type === type);
+      if (!items.length) return '<span class="muted">Noch keine Tränke im Inventar.</span>';
+      return items.map(([id, item]) => {
+        const active = state.activePotions[id];
+        const remaining = active ? Math.max(0, Math.ceil((active.endsAt - Date.now()) / 60000)) : 0;
+        return `<div class="potion-item"><b>${item.type === 'money' ? 'Münz' : 'Elo'}-Trank · ${item.minutes} Min.</b><div>Auf Lager: ${item.count}</div>${remaining ? `<p class="muted">Aktiv: noch ${remaining} Min. (+${item.bonus}%)</p><button class="btn danger" onclick="deactivatePotion('${id}')">Deaktivieren</button>` : `<button class="btn" ${item.count < 1 ? 'disabled' : ''} onclick="activatePotion('${id}')">Aktivieren</button>`}</div>`;
+      }).join('');
+    }
+    function shopItemHtml(item, type) {
+      const owned = state.purchases.includes(item[0]);
+      const equipped = type === 'boards' ? state.equippedBoard === item[0] : state.equippedPieces === item[0];
+      const preview = type === 'boards' ? `<div class="preview board-preview" style="--preview-light:${item[3]};--preview-dark:${item[4]}"></div>` : `<div class="preview piece-preview" style="color:${item[3]}">♔♕♖♗♘♙</div>`;
+      return `<article class="shop-card">${preview}<h3>${esc(item[1])}</h3><div class="price">${item[2] ? item[2] + ' Münzen' : 'Kostenlos'}</div><div class="card-actions">${owned ? `<button class="btn ${equipped ? '' : 'primary'}" ${equipped ? 'disabled' : ''} onclick="equipItem('${item[0]}','${type}')">${equipped ? 'Ausgerüstet' : 'Ausrüsten'}</button>` : `<button class="btn primary" onclick="buyItem('${item[0]}',${item[2]},'${type}')">Kaufen</button>`}</div></article>`;
+    }
+    function buyItem(id, price, type) {
+      if (state.purchases.includes(id)) return;
+      if (state.coins < price) { toast('Nicht genug Münzen.'); return; }
+      state.coins -= price; state.purchases.push(id); equipItem(id, type); toast('Gegenstand gekauft und ausgerüstet.');
+    }
+    function equipItem(id, type) {
+      if (!state.purchases.includes(id)) { toast('Kaufe den Gegenstand zuerst.'); return; }
+      if (type === 'boards') state.equippedBoard = id; else state.equippedPieces = id;
+      save(); shopTab(type);
+    }
+    function buyPotion(type, minutes, bonus, price) {
+      const answer = prompt('Wie viele Tränke möchtest du kaufen? Gib 1, 10 oder eine eigene Anzahl ein.', '1');
+      if (answer === null) return;
+      const amount = Math.floor(Number(answer));
+      if (!Number.isFinite(amount) || amount < 1 || amount > 999) { toast('Bitte eine Anzahl von 1 bis 999 eingeben.'); return; }
+      if (state.coins < amount * price) { toast('Dafür hast du nicht genug Münzen.'); return; }
+      const kind = type === 'money' ? 'money' : 'elo';
+      const id = `${kind}-${minutes}-${bonus}`;
+      state.coins -= amount * price;
+      state.inventory[id] ||= { type: kind, minutes, bonus, count: 0 };
+      state.inventory[id].count += amount;
+      save(); shopTab(type); toast(`${amount} Trank/Tränke gekauft.`);
+    }
+    function activatePotion(id) {
+      const item = state.inventory[id]; if (!item || item.count < 1) return;
+      for (const active of Object.values(state.activePotions)) {
+        if (active && active.endsAt > Date.now() && active.type === item.type) { toast('Ein Trank dieser Kategorie ist bereits aktiv.'); return; }
+      }
+      item.count--;
+      state.activePotions[id] = { type: item.type, bonus: item.bonus, endsAt: Date.now() + item.minutes * 60000 };
+      save(); shopTab(item.type); toast('Trank aktiviert.');
+    }
+    function deactivatePotion(id) {
+      const item = state.inventory[id]; if (!item) return;
+      delete state.activePotions[id]; save(); shopTab(item.type); toast('Trank deaktiviert. Die Restzeit verfällt.');
+    }
+    function settings() {
+      const localDevelopment = ['localhost', '127.0.0.1'].includes(location.hostname) && new URLSearchParams(location.search).get('dev') === '1';
+      setPage(`<section class="panel" style="max-width:760px;margin:auto"><div class="toolbar"><button class="back" onclick="menu()">← Zurück</button><h2>Einstellungen</h2></div>
+        <div class="setting-row"><span>Sprache</span><select class="field" style="max-width:170px" onchange="setLanguage(this.value)"><option value="de" ${state.settings.language === 'de' ? 'selected' : ''}>Deutsch</option><option value="en" ${state.settings.language === 'en' ? 'selected' : ''}>English</option></select></div>
+        <div class="setting-row"><span>Bildschirmdesign</span><select class="field" style="max-width:170px" onchange="setTheme(this.value)"><option value="dark" ${state.settings.theme === 'dark' ? 'selected' : ''}>Dunkel</option><option value="light" ${state.settings.theme === 'light' ? 'selected' : ''}>Hell</option></select></div>
+        ${toggleRow('sound', 'Sound', state.settings.sound)}${toggleRow('music', 'Musik', state.settings.music)}${toggleRow('showCoins', 'Münzestand anzeigen', state.settings.showCoins)}
+        ${localDevelopment ? `<div class="setting-row"><span>Entwicklungsmodus (nur lokal mit ?dev=1)</span><div class="toggle ${state.settings.devMode ? 'on' : ''}" onclick="toggleSetting('devMode')"><i></i></div></div>${state.settings.devMode ? '<div class="setting-row"><span>Testmünzen hinzufügen</span><button class="btn primary" onclick="devCoins()">+1000 Münzen</button></div>' : ''}` : '<p class="muted">Entwicklungswerkzeuge sind in dieser veröffentlichten Version deaktiviert.</p>'}
+      </section>`);
+    }
+    function toggleRow(id, label, value) { return `<div class="setting-row"><span>${label}</span><div role="switch" aria-checked="${value}" class="toggle ${value ? 'on' : ''}" onclick="toggleSetting('${id}')"><i></i></div></div>`; }
+    function toggleSetting(key) { state.settings[key] = !state.settings[key]; save(); settings(); }
+    function setLanguage(language) { state.settings.language = language; save(); toast(language === 'en' ? 'Language saved. Some screens remain in German.' : 'Sprache gespeichert.'); }
+    function setTheme(theme) { state.settings.theme = theme; save(); }
+    function devCoins() {
+      const localDevelopment = ['localhost', '127.0.0.1'].includes(location.hostname) && new URLSearchParams(location.search).get('dev') === '1';
+      if (!localDevelopment || !state.settings.devMode) return;
+      state.coins += 1000; save(); settings(); toast('+1000 Testmünzen');
+    }
+    function profile() {
+      const history = state.stats.history.slice(0, 15);
+      setPage(`<section class="panel"><div class="toolbar"><button class="back" onclick="menu()">← Zurück</button><h2>Profil</h2></div><div class="profile-grid"><div class="avatar">♚</div><div><h2>Schachspieler</h2><p>Aktuelle Elo: <b class="elo">${state.elo}</b></p><p>Vorherige Elo: ${history[0]?.previousElo ?? state.elo}</p><p>Siege: ${state.stats.wins} · Niederlagen: ${state.stats.losses} · Remis: ${state.stats.draws}</p><h3>Letzte Bot-Partien</h3>${history.map(item => `<div class="history-row"><b>${esc(item.bot)}</b> · ${esc(item.result)} · Elo ${item.eloDelta >= 0 ? '+' : ''}${item.eloDelta} · +${item.coinsEarned} Münzen</div>`).join('') || '<p class="muted">Noch keine Bot-Partien gespielt.</p>'}</div></div></section>`);
+    }
+
+    // Keep inline UI actions available when using a module script.
+    Object.assign(window, { menu, modeSelect, selectBot, colorSelect, chooseColor, friendSetup, boardSelect, previewEquip, startGame, promote, undoMove, restartGame, confirmQuit, closeModal, shop, shopTab, buyItem, equipItem, buyPotion, activatePotion, deactivatePotion, settings, toggleSetting, setLanguage, setTheme, devCoins, profile });
+    updateHeader();
+    if (ChessClass) menu();
+  </script>
 </body>
 </html>
