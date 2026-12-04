@@ -1,244 +1,75 @@
-const { Chess } = await import('https://cdn.jsdelivr.net/npm/chess.js@1.4.0/+esm');
-
-const STORE = 'chessBotFriends.v1';
-const defaults = {
-  elo: 1000, coins: 500, xp: 0, mode: 'bot', color: 'w', bot: 4,
-  equippedSet: 'classic', ownedSets: ['classic'], theme: 'dark', language: 'de',
-  sound: true, music: false, showCoins: true, inventory: {}, active: {},
-  devLog: [], stats: { wins: 0, losses: 0, draws: 0, history: [] }
-};
-function loadState() {
-  try {
-    const old = JSON.parse(localStorage.getItem(STORE) || '{}');
-    const owned = Array.isArray(old.ownedSets) ? old.ownedSets : ['classic'];
-    // Migrate old board/piece inventory into complete matched sets; old purchases aren't lost.
-    for (const id of (old.ownedBoards || [])) if ((old.ownedPieces || []).includes(id) && !owned.includes(id)) owned.push(id);
-    const equipped = old.equippedSet || ((old.board && old.board === old.pieces) ? old.board : 'classic');
-    if (!owned.includes(equipped)) owned.push(equipped);
-    return { ...defaults, ...old, equippedSet: equipped, ownedSets: owned,
-      inventory: old.inventory || {}, active: old.active || {}, devLog: old.devLog || [],
-      stats: { ...defaults.stats, ...(old.stats || {}), history: old.stats?.history || [] } };
-  } catch { return structuredClone(defaults); }
-}
-const state = loadState();
-const $ = selector => document.querySelector(selector);
-const main = $('#main');
-const bots = [
-  ['Easy',200,'Einsteigerstufe; übersieht gelegentlich einfache Taktiken.'],
-  ['Beginner',400,'Grundlegende Züge und einfache Angriffe.'],
-  ['Rookie',600,'Sucht Figurenangriffe und schützt Material.'],
-  ['Amateur',800,'Solide Grundkenntnisse mit gelegentlichen Fehlern.'],
-  ['Intermediate',1000,'Berechnet kurze Varianten und entwickelt Figuren.'],
-  ['Advanced',1200,'Achtet auf Taktik und Königssicherheit.'],
-  ['Expert',1400,'Starke Kandidatenzüge und solide Verteidigung.'],
-  ['Master',1600,'Starkes Positions- und Taktikspiel.'],
-  ['International Master',1800,'Sehr starke Berechnung und Spielverständnis.'],
-  ['Grandmaster',2000,'Schwierigste lokale Stufe, prüft mehrere Varianten.']
-];
-// Each listing is one indivisible board + white-piece + black-piece visual set.
-const sets = [
-  ['classic','Klassisch',0,'#ead7b3','#956b47','#f8fafc','#101827'],
-  ['ocean','Ozean',150,'#d7f4f4','#167d91','#f1fdff','#17313c'],
-  ['forest','Wald',200,'#e5f0d7','#557746','#f7fff0','#183522'],
-  ['rose','Rosé',250,'#ffe0e8','#bb6478','#fff5f6','#4c202b'],
-  ['night','Mitternacht',300,'#bfc9e3','#424267','#edf2ff','#12142a'],
-  ['gold','Gold',400,'#fff0bd','#bd8738','#fff4ba','#6f3f11'],
-  ['marble','Marmor',450,'#f1f3f4','#53616d','#ffffff','#242c34'],
-  ['carbon','Carbon',500,'#d6d8d9','#3c4248','#f8fafc','#111318'],
-  ['sunset','Sonnenuntergang',550,'#ffe2b7','#9e4264','#fff0d6','#441d39'],
-  ['ice','Eis',550,'#eafaff','#588aaa','#ffffff','#1b3954'],
-  ['emerald','Smaragd',600,'#e3f3d9','#247353','#f2fff5','#12392d']
-];
-const potions = [{minutes:5,bonus:10,price:100},{minutes:15,bonus:15,price:250},{minutes:30,bonus:20,price:450},{minutes:60,bonus:30,price:800}];
-const glyph = {w:{k:'♔',q:'♕',r:'♖',b:'♗',n:'♘',p:'♙'},b:{k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'}};
-const xpLevel = xp => Math.floor(Math.max(0,xp)/500)+1;
-let game = new Chess(), selected = null, promoting = null, ended = false, botBusy = false;
-let history = [], viewPly = 0, clocks = {w:900,b:900}, clockInterval = null, toastTimeout = null;
-
-function persist() {
-  try { localStorage.setItem(STORE, JSON.stringify(state)); }
-  catch (error) { console.error(error); toast('Speichern fehlgeschlagen: Gerätespeicher nicht verfügbar.'); }
-  updateHeader();
-}
-function updateHeader() {
-  $('#eloValue').textContent = Number(state.elo).toLocaleString('de-DE');
-  $('#coinValue').textContent = Number(state.coins).toLocaleString('de-DE');
-  $('#xpValue') && ($('#xpValue').textContent = Number(state.xp || 0).toLocaleString('de-DE'));
-  $('#levelValue') && ($('#levelValue').textContent = xpLevel(state.xp || 0));
-  if ($('#coinBalance')) $('#coinBalance').hidden = !state.showCoins;
-  document.body.classList.toggle('light-theme', state.theme === 'light');
-  renderTimers();
-}
-function toast(message) {
-  const el = $('#toast'); if (!el) return;
-  el.textContent = message; el.classList.add('show'); clearTimeout(toastTimeout);
-  toastTimeout = setTimeout(() => el.classList.remove('show'), 2400);
-}
-function safe(text) { return String(text).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
-function render(html) { main.innerHTML = html; window.scrollTo({top:0,behavior:'smooth'}); }
-function setMode(mode) { state.mode=mode; persist(); menu(); }
-function setBot(value) { state.bot=Math.max(0,Math.min(9,Number(value)||0)); persist(); menu(); }
-function setColor(color) { state.color=color; persist(); }
-function currentSet() { return sets.find(x=>x[0]===state.equippedSet) || sets[0]; }
-
-function menu() {
-  render(`<div class="hero"><h1>Chess Bot and Friends</h1><p>Spiele gegen den Bot oder einen Freund</p></div>
-  <section class="panel setup"><h2 class="panel-title">Spiel einstellen</h2>
-    <div class="mode-row"><button class="btn ${state.mode==='bot'?'gold':'selected'}" onclick="app.mode('bot')">Gegen den Bot</button><button class="btn ${state.mode==='friend'?'gold':'selected'}" onclick="app.mode('friend')">Mit einem Freund</button></div>
-    ${state.mode==='bot'?`<div class="setup-row"><label for="botChoice">Schwierigkeit</label><select class="select" id="botChoice" onchange="app.bot(this.value)">${bots.map((b,i)=>`<option value="${i}" ${Number(state.bot)===i?'selected':''}>${b[0]} · ${b[1]} Elo</option>`).join('')}</select></div><p class="muted" style="text-align:center">${bots[state.bot][2]}</p>`:'<p class="muted" style="text-align:center">Zwei Personen spielen abwechselnd; das Brett dreht sich für den nächsten Spieler.</p>'}
-    <div class="setup-row"><label for="colorChoice">Deine Farbe</label><select id="colorChoice" class="select" onchange="app.color(this.value)"><option value="w" ${state.color==='w'?'selected':''}>Weiß</option><option value="b" ${state.color==='b'?'selected':''}>Schwarz</option></select></div>
-    <div class="setup-row"><label>Aktives Set</label><strong class="gold-text">${safe(currentSet()[1])}</strong><button class="btn" onclick="app.shop()">Im Shop ändern</button></div>
-    <div class="setup-row"><label for="themeChoice">Design</label><select id="themeChoice" class="select" onchange="app.theme(this.value)"><option value="dark" ${state.theme==='dark'?'selected':''}>Dunkel</option><option value="light" ${state.theme==='light'?'selected':''}>Hell</option></select></div>
-    <div class="actions"><button class="btn gold" onclick="app.start()">Spiel starten</button><button class="btn" onclick="app.inventory()">Inventar</button><button class="btn" onclick="app.profile()">Profil</button></div>
-  </section>`);
-}
-function start() {
-  game = new Chess(); history=[]; viewPly=0; selected=null; promoting=null; ended=false; botBusy=false;
-  clocks={w:900,b:900};
-  render(`<section class="game-screen"><div class="game-top"><div class="turn-banner" id="turnBanner"></div><div class="chess-clocks"><div class="clock-card" id="clockW"><span>Weiß</span><strong id="timeW">15:00</strong></div><div class="clock-card" id="clockB"><span>Schwarz</span><strong id="timeB">15:00</strong></div></div></div>
-    <div class="board" id="board" aria-label="Schachbrett"></div><div class="game-controls"><button class="btn" onclick="app.menu()">Menü</button><button class="btn" id="previousMove" onclick="app.navigate(-1)">◀ Zurück</button><button class="btn" id="nextMove" onclick="app.navigate(1)">Weiter ▶</button></div><div id="moveList" class="move-list"></div></section>`);
-  drawBoard(); clearInterval(clockInterval); clockInterval=setInterval(tickClock,1000);
-  if (state.mode==='bot' && state.color==='b') setTimeout(botMove,350);
-}
-function positionAt(ply) {
-  const pos=new Chess();
-  for (const move of history.slice(0,ply)) pos.move({from:move.from,to:move.to,promotion:move.promotion||'q'});
-  return pos;
-}
-function drawBoard() {
-  const el=$('#board'); if(!el)return;
-  const pos=viewPly===history.length?game:positionAt(viewPly);
-  const set=currentSet(), turn=pos.turn();
-  const rotated=(state.mode==='friend'&&turn==='b')||(state.mode==='bot'&&state.color==='b');
-  el.replaceChildren(); el.className='board'+(rotated?' rotated':'');
-  const matrix=pos.board(), last=history[viewPly-1], kingInCheck=pos.isCheck();
-  for(let dr=0;dr<8;dr++) for(let dc=0;dc<8;dc++) {
-    const r=rotated?7-dr:dr,c=rotated?7-dc:dc,square='abcdefgh'[c]+(8-r),piece=matrix[r][c];
-    const cell=document.createElement('button'); cell.type='button'; cell.className='cell '+((r+c)%2?'dark':'light'); cell.setAttribute('aria-label',`${square}${piece?`, ${piece.color==='w'?'weiße':'schwarze'} Figur`:''}`);
-    if(square===selected)cell.classList.add('selected');
-    if(last&&(square===last.from||square===last.to))cell.classList.add('last-move');
-    if(selected && viewPly===history.length) {
-      const valid=game.moves({square:selected,verbose:true}).find(m=>m.to===square);
-      if(valid){cell.classList.add('legal');if(piece||valid.flags.includes('e'))cell.classList.add('capture');}
-    }
-    if(piece) {
-      const span=document.createElement('span');span.className='piece';span.textContent=glyph[piece.color][piece.type];span.style.color=piece.color==='w'?set[5]:set[6];
-      if(piece.type==='k'&&piece.color===turn&&kingInCheck)span.classList.add('king-check');
-      if(piece.type==='k'&&piece.color===turn&&pos.isCheckmate())span.classList.add('king-mate');
-      cell.append(span);
-      if(piece.type==='k'&&piece.color===turn&&kingInCheck)cell.classList.add('check-square');
-    }
-    cell.addEventListener('click',()=>clickSquare(square));el.append(cell);
+let Chess;
+try {
+  for (const url of ['https://cdn.jsdelivr.net/npm/chess.js@1.4.0/+esm','https://esm.sh/chess.js@1.4.0']) {
+    try { Chess = (await import(url)).Chess; if (Chess) break; } catch (error) { console.warn('Chess CDN unavailable:', url, error); }
   }
-  document.documentElement.style.setProperty('--sq-light',set[3]);document.documentElement.style.setProperty('--sq-dark',set[4]);
-  updateTurn(pos);updateCaptured(pos);updateNavigation();updateMoveList();
+  if (!Chess) throw new Error('Die Schachregeln konnten nicht geladen werden.');
+} catch (error) {
+  const main = document.querySelector('#main');
+  if (main) main.innerHTML = `<section class="error"><b>Die Schach-App konnte nicht geladen werden.</b><p>${String(error.message || error)} Bitte Internetverbindung prüfen und neu laden.</p><button onclick="location.reload()">Neu laden</button></section>`;
+  throw error;
 }
-function clickSquare(square) {
-  if(ended||botBusy||viewPly!==history.length||game.isGameOver()||(state.mode==='bot'&&game.turn()!==state.color))return;
-  if(selected) {
-    const move=game.moves({square:selected,verbose:true}).find(m=>m.to===square);
-    if(move){if(move.promotion){promoting={from:selected,to:square};promotionDialog();return;}makeMove({from:selected,to:square});return;}
-  }
-  const piece=game.get(square);selected=piece&&piece.color===game.turn()?square:null;drawBoard();
-}
-function makeMove(move) {
-  try {
-    const played=game.move({...move,promotion:move.promotion||'q'});
-    history=game.history({verbose:true});viewPly=history.length;selected=null;closeModal();drawBoard();
-    if(game.isGameOver())finish();else if(state.mode==='bot')setTimeout(botMove,250);
-  } catch(error) { console.warn(error);toast('Dieser Zug ist nicht erlaubt.'); }
-}
-function promotionDialog() {
-  const white=game.turn()==='w',entries=white?[['q','♕','Dame'],['r','♖','Turm'],['b','♗','Läufer'],['n','♘','Springer']]:[['q','♛','Dame'],['r','♜','Turm'],['b','♝','Läufer'],['n','♞','Springer']];
-  $('#modal').classList.add('open');$('#modal').innerHTML=`<div class="modal-box"><h2>Bauernumwandlung</h2><div class="promotion-grid">${entries.map(([id,g,name])=>`<button class="btn" onclick="app.promote('${id}')">${g} ${name}</button>`).join('')}</div></div>`;
-}
-function promote(piece){if(promoting)makeMove({...promoting,promotion:piece});promoting=null;}
-function closeModal(){const modal=$('#modal');modal.classList.remove('open');modal.replaceChildren();}
-function updateTurn(pos=game) {
-  const banner=$('#turnBanner');if(!banner)return;
-  const color=pos.turn()==='w'?'Weiß':'Schwarz';
-  banner.textContent=pos.isCheckmate()?`Schachmatt · ${pos.turn()==='w'?'Schwarz':'Weiß'} gewinnt`:pos.isStalemate()?'Patt':pos.isDraw()?'Remis':`Am Zug: ${color}${pos.isCheck()?' · Schach':''}`;
-  banner.classList.toggle('in-check',pos.isCheck());banner.classList.toggle('is-mate',pos.isCheckmate());
-  $('#clockW').classList.toggle('clock-active',!pos.isGameOver()&&pos.turn()==='w');$('#clockB').classList.toggle('clock-active',!pos.isGameOver()&&pos.turn()==='b');
-}
-function updateCaptured(pos) {
-  const el=$('#moveList');if(!el)return;
-  const last=history[Math.max(0,viewPly-1)];
-  el.textContent=last?`Letzter Zug: ${last.san} · ${last.from} → ${last.to}`:'Partie beginnt';
-}
-function updateMoveList(){const back=$('#previousMove'),next=$('#nextMove');if(back)back.disabled=viewPly<=0;if(next)next.disabled=viewPly>=history.length;}
-function navigate(direction){if(!history.length)return;viewPly=Math.max(0,Math.min(history.length,viewPly+direction));selected=null;drawBoard();}
-function tickClock(){if(!game||ended||viewPly!==history.length||botBusy)return;const color=game.turn();clocks[color]=Math.max(0,clocks[color]-1);$('#timeW').textContent=formatClock(clocks.w);$('#timeB').textContent=formatClock(clocks.b);if(clocks[color]===0){ended=true;clearInterval(clockInterval);$('#turnBanner').textContent=`Zeit abgelaufen · ${color==='w'?'Schwarz':'Weiß'} gewinnt`;return;}}
-function formatClock(seconds){return `${Math.floor(seconds/60)}:${String(seconds%60).padStart(2,'0')}`;}
-const pieceValue={p:100,n:320,b:330,r:500,q:900,k:20000};
-function chooseBotMove(chess,index){
-  const legal=chess.moves({verbose:true});if(!legal.length)return null;
-  const ranked=legal.map(move=>{
-    let score=(move.captured?pieceValue[move.captured]*1.3:0)+(move.promotion?pieceValue[move.promotion]:0)+(move.san.includes('#')?50000:move.san.includes('+')?45:0);
-    const file=move.to.charCodeAt(0)-97,rank=Number(move.to[1])-1;score+=(7-Math.abs(3.5-file)-Math.abs(3.5-rank))*(index+1);
-    const next=new Chess(chess.fen());next.move({from:move.from,to:move.to,promotion:move.promotion||'q'});
-    const replies=next.moves({verbose:true});if(replies.some(reply=>reply.to===move.to&&reply.captured))score-=Math.max(0,190-index*15);
-    if(index>=4&&replies.length)score-=Math.max(...replies.map(reply=>reply.captured?pieceValue[reply.captured]:0))*.55;
-    score+=(Math.random()-.5)*(10-index)*28;return{move,score};
-  }).sort((a,b)=>b.score-a.score);
-  const mistake=[.4,.33,.28,.22,.17,.13,.09,.06,.03,.01][index];
-  if(Math.random()<mistake)return ranked[Math.floor(Math.random()*Math.min(ranked.length,Math.max(2,10-index)))].move;
-  return ranked[0].move;
-}
-function botMove(){
-  if(ended||game.isGameOver()||game.turn()===state.color)return;
-  botBusy=true;updateTurn();
-  setTimeout(()=>{if(ended||game.isGameOver()){botBusy=false;return;}const move=chooseBotMove(game,Number(state.bot));botBusy=false;if(move)makeMove(move);},300);
-}
-function undo(){if(!history.length||ended)return;game.undo();if(state.mode==='bot'&&game.history().length&&game.turn()!==state.color)game.undo();history=game.history({verbose:true});viewPly=history.length;selected=null;drawBoard();}
-function activeBonus(type){let result=null;const now=Date.now();for(const [id,p] of Object.entries(state.active)){if(!p||p.endsAt<=now){delete state.active[id];continue;}if(p.type===type)result=p;}return result;}
-function finish(){
-  if(ended)return;ended=true;clearInterval(clockInterval);
-  const draw= !game.isCheckmate(),winner=draw?null:(game.turn()==='w'?'b':'w');
-  const result=draw?'draw':(state.mode==='friend'?(winner==='w'?'white':'black'):(winner===state.color?'win':'loss'));
-  let delta=0,coins=0,xp=0,previous=state.elo,eloBonus=activeBonus('elo'),moneyBonus=activeBonus('money');
-  if(state.mode==='bot'){
-    const opponent=bots[state.bot][1];
-    if(result==='win'){
-      const base=Math.max(5,Math.min(35,Math.round(20+(opponent-state.elo)*.04)));
-      const cap=Math.max(0,opponent+200-state.elo);
-      delta=Math.min(cap,Math.round(base*(1+(eloBonus?eloBonus.bonus:0)/100)));
-    } else if(result==='loss') delta=-Math.max(4,Math.min(30,Math.round(18+(state.elo-opponent)*.015)));
-    state.elo=Math.max(100,state.elo+delta);
-    const baseCoins=result==='win'?30+Math.floor(opponent/100):result==='draw'?12:5;
-    coins=Math.round(baseCoins*(1+(moneyBonus?moneyBonus.bonus:0)/100));state.coins+=coins;
-    xp=result==='win'?100:result==='draw'?50:25;state.xp=(state.xp||0)+xp;
-    state.stats[result==='win'?'wins':result==='loss'?'losses':'draws']++;
-    state.stats.history.unshift({bot:bots[state.bot][0],result,previous,delta,coins,xp,at:Date.now()});state.stats.history=state.stats.history.slice(0,100);persist();
-  }
-  const title=result==='win'?'Du hast gewonnen!':result==='loss'?'Der Bot gewinnt':result==='white'?'Weiß gewinnt!':result==='black'?'Schwarz gewinnt!':'Remis';
-  $('#modal').classList.add('open');$('#modal').innerHTML=`<div class="modal-box result-box"><h2>${title}</h2>${state.mode==='bot'?`<p>Elo ${previous} → ${state.elo} (${delta>=0?'+':''}${delta})</p><p>+${coins} Münzen · +${xp} XP</p><p>Trankbonus: Elo ${eloBonus?eloBonus.bonus:0}% · Münzen ${moneyBonus?moneyBonus.bonus:0}%</p>`:''}<button class="btn gold" onclick="app.start()">Nochmal spielen</button> <button class="btn" onclick="app.menu();app.closeModal()">Hauptmenü</button></div>`;
-}
-function renderTimers(){const el=$('#timers');if(!el)return;const now=Date.now();for(const [id,p] of Object.entries(state.active))if(!p||p.endsAt<=now)delete state.active[id];const items=Object.values(state.active);el.innerHTML=items.map(p=>{const sec=Math.max(0,Math.ceil((p.endsAt-now)/1000));return `<span class="timer-pill">${p.type==='elo'?'Elo':'Geld'}-Trank +${p.bonus}% · ${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')}</span>`}).join('')||'<span class="muted" style="font-size:12px">Keine aktiven Tränke</span>';if(window.timerTick)clearTimeout(window.timerTick);window.timerTick=setTimeout(renderTimers,1000);}
 
-function shop(){render(`<section class="panel"><div class="page-head"><button class="back" onclick="app.menu()">← Zurück</button><h2>Shop</h2><b class="gold-text">🪙 ${state.coins}</b></div><div class="tabs"><button class="tab active" onclick="app.shopTab('sets')">Schachbrett-Sets</button><button class="tab" onclick="app.shopTab('elo')">Elo-Tränke</button><button class="tab" onclick="app.shopTab('money')">Geld-Tränke</button><button class="tab" onclick="app.shopTab('inventory')">Inventar</button></div><div id="shopItems"></div></section>`);shopTab('sets');}
-function setPreviewMarkup(set,large=false){let squares='';for(let r=0;r<8;r++)for(let c=0;c<8;c++){let char='';if(r===0||r===7)char=['♜','♞','♝','♛','♚','♝','♞','♜'][c];else if(r===1||r===6)char='♟';const white=r>=6; squares+=`<span class="preview-square ${(r+c)%2?'dark':'light'}" style="--a:${set[3]};--b:${set[4]};--pw:${set[5]};--pb:${set[6]}">${char?`<i style="color:${white?set[5]:set[6]}">${white?({♟:'♙',♜:'♖',♞:'♘',♝:'♗',♛:'♕',♚:'♔'}[char]):char}</i>`:''}</span>`;}return `<div class="set-preview ${large?'large':''}">${squares}</div>`;}
-function shopTab(tab){document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.getAttribute('onclick')===`app.shopTab('${tab}')`));const el=$('#shopItems');if(!el)return;if(tab==='sets'){el.innerHTML=`<div class="shop-grid">${sets.map(set=>{const owned=state.ownedSets.includes(set[0]),equipped=state.equippedSet===set[0];return `<article class="shop-card">${setPreviewMarkup(set)}<h3>${safe(set[1])} Set</h3><p>Schachbrett und passende weiße & schwarze Figuren.</p><b class="gold-text">${set[2]===0?'Kostenlos':set[2]+' 🪙'}</b><div class="card-actions">${owned?`<button class="btn" disabled>Gekauft</button><button class="btn ${equipped?'':'gold'}" ${equipped?'disabled':''} onclick="app.equipSet('${set[0]}')">${equipped?'Ausgerüstet':'Ausrüsten'}</button>`:`<button class="btn gold" onclick="app.buySet('${set[0]}')">Kaufen · ${set[2]} 🪙</button>`}</div><button class="btn" style="width:100%;margin-top:8px" onclick="app.previewSet('${set[0]}')">Große Vorschau</button></article>`;}).join('')}</div>`;return;}if(tab==='inventory'){el.innerHTML=inventoryPage();return;}const type=tab==='money'?'money':'elo';el.innerHTML=`<div class="shop-grid">${potions.map(p=>{const id=`${type}-${p.minutes}-${p.bonus}`,item=state.inventory[id],active=state.active[id],left=active?Math.max(0,Math.ceil((active.endsAt-Date.now())/1000)):0;return `<article class="shop-card"><div class="potion-icon">${type==='elo'?'🧪':'🪙'}</div><h3>${type==='elo'?'Elo':'Geld'}-Trank · ${p.minutes} Min.</h3><p>+${p.bonus}% Bonus auf ${type==='elo'?'Elo-Gewinne':'Münzbelohnungen'}.</p><b class="gold-text">${p.price} Münzen</b><div class="card-actions"><button class="btn gold" onclick="app.buyPotion('${type}',${p.minutes},1)">1 Stück</button><button class="btn gold" onclick="app.buyPotion('${type}',${p.minutes},10)">10 Stück</button></div><div class="quantity-row"><input id="qty-${id}" type="number" min="1" max="999" placeholder="Anzahl"><button class="btn" onclick="app.buyCustom('${type}',${p.minutes})">Eigene Anzahl</button></div><p>Im Inventar: ${item?.count||0}</p>${left?`<p class="gold-text">Aktiv ${Math.floor(left/60)}:${String(left%60).padStart(2,'0')}</p><button class="btn" onclick="app.deactivate('${id}')">Deaktivieren</button>`:item?.count?`<button class="btn" onclick="app.activate('${id}')">Aktivieren</button>`:''}</article>`;}).join('')}</div>`;}
-function inventoryPage(){return `<h2>Elo-Tränke</h2><div class="inventory-list">${potionInventory('elo')}</div><h2>Geld-Tränke</h2><div class="inventory-list">${potionInventory('money')}</div><h2>Gekaufte Schachbrett-Sets</h2><div class="shop-grid">${sets.filter(x=>state.ownedSets.includes(x[0])).map(set=>`<article class="shop-card">${setPreviewMarkup(set)}<h3>${safe(set[1])} Set</h3><p>${state.equippedSet===set[0]?'Aktuell ausgerüstet':'Gekauft'}</p><button class="btn gold" ${state.equippedSet===set[0]?'disabled':''} onclick="app.equipSet('${set[0]}')">${state.equippedSet===set[0]?'Ausgerüstet':'Ausrüsten'}</button></article>`).join('')}</div>`;}
-function potionInventory(type){const entries=Object.entries(state.inventory).filter(([,p])=>p.type===type&&p.count>0);if(!entries.length)return'<p class="muted">Keine Tränke im Inventar.</p>';return entries.map(([id,p])=>{const active=state.active[id],sec=active?Math.max(0,Math.ceil((active.endsAt-Date.now())/1000)):0;return `<article class="potion"><b>${type==='elo'?'Elo':'Geld'}-Trank · ${p.minutes} Min.</b><div>Anzahl: ${p.count}</div><div>Kaufstatus: Gekauft</div>${sec?`<p class="gold-text">Aktiv ${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')} · +${p.bonus}%</p><button class="btn" onclick="app.deactivate('${id}')">Deaktivieren</button>`:`<button class="btn gold" onclick="app.activate('${id}')">Aktivieren</button>`}</article>`;}).join('');}
-function buySet(id){const set=sets.find(x=>x[0]===id);if(!set||state.ownedSets.includes(id))return;if(state.coins<set[2]){toast('Nicht genug Münzen.');return;}state.coins-=set[2];state.ownedSets.push(id);persist();shopTab('sets');toast('Set gekauft. Du kannst es jetzt ausrüsten.');}
-function equipSet(id){if(!state.ownedSets.includes(id)){toast('Kaufe das Set zuerst.');return;}state.equippedSet=id;persist();shopTab('sets');toast(`${sets.find(x=>x[0]===id)?.[1]||'Set'} ausgerüstet.`);}
-function buyPotion(type,minutes,count){const offer=potions.find(x=>x.minutes===minutes);if(!offer||!Number.isInteger(count)||count<1||count>999)return;if(state.coins<offer.price*count){toast('Nicht genug Münzen.');return;}const id=`${type}-${offer.minutes}-${offer.bonus}`;state.coins-=offer.price*count;state.inventory[id]||={type,minutes:offer.minutes,bonus:offer.bonus,count:0};state.inventory[id].count+=count;persist();shopTab(type);toast(`${count} Trank/Tränke gekauft.`);}
-function buyCustom(type,minutes){const id=`${type}-${minutes}-${potions.find(x=>x.minutes===minutes)?.bonus}`,input=$(`#qty-${id}`),count=Math.floor(Number(input?.value));if(!Number.isFinite(count)||count<1||count>999){toast('Bitte eine Anzahl von 1 bis 999 angeben.');return;}buyPotion(type,minutes,count);}
-function activate(id){const item=state.inventory[id];if(!item||item.count<1)return;if(Object.values(state.active).some(x=>x.type===item.type&&x.endsAt>Date.now())){toast('Ein Trank dieser Kategorie ist bereits aktiv.');return;}item.count--;state.active[id]={type:item.type,bonus:item.bonus,endsAt:Date.now()+item.minutes*60000};persist();shopTab('inventory');toast('Trank aktiviert.');}
-function deactivate(id){delete state.active[id];persist();shopTab('inventory');toast('Trank deaktiviert; Restzeit verfällt.');}
-function previewSet(id){const set=sets.find(x=>x[0]===id);if(!set)return;$('#modal').classList.add('open');$('#modal').innerHTML=`<div class="modal-box preview-modal"><h2>${safe(set[1])} Set</h2><p>Vollständiges Set mit abgestimmtem Brett sowie weißen und schwarzen Figuren.</p>${setPreviewMarkup(set,true)}<div class="card-actions">${state.ownedSets.includes(id)?`<button class="btn gold" onclick="app.equipSet('${id}')">Ausrüsten</button>`:`<button class="btn gold" onclick="app.buySet('${id}')">Kaufen · ${set[2]} Münzen</button>`}<button class="btn" onclick="app.closeModal()">Schließen</button></div></div>`;}
-function closeModal(){const modal=$('#modal');modal.classList.remove('open');modal.replaceChildren();}
-function inventory(){shop();shopTab('inventory');}
-function devEnvironment(){return ['localhost','127.0.0.1'].includes(location.hostname)&&location.protocol!=='file:'&&new URLSearchParams(location.search).get('dev')==='1';}
-function settings(){const dev=devEnvironment();render(`<section class="panel settings-panel"><div class="page-head"><button class="back" onclick="app.menu()">← Zurück</button><h2>Einstellungen</h2></div><div class="setting-row"><span>Sprache</span><select class="field" onchange="app.language(this.value)"><option value="de" ${state.language==='de'?'selected':''}>Deutsch</option><option value="en" ${state.language==='en'?'selected':''}>English</option></select></div><div class="setting-row"><span>Bildschirmdesign</span><select class="field" onchange="app.theme(this.value)"><option value="dark" ${state.theme==='dark'?'selected':''}>Dunkel</option><option value="light" ${state.theme==='light'?'selected':''}>Hell</option></select></div>${toggleRow('sound','Sound',state.sound)}${toggleRow('music','Musik',state.music)}${toggleRow('showCoins','Münzestand anzeigen',state.showCoins)}<section class="panel dev-panel"><h2>Entwicklungsmodus</h2>${dev?`<p class="muted">Lokaler Entwicklungsserver erkannt. Diese Testfunktion wird auf GitHub Pages nicht freigeschaltet.</p><div class="setting-row"><label for="devAmount">Münzen hinzufügen</label><input id="devAmount" class="field" type="number" min="1" max="1000000000" placeholder="Eigene Anzahl"></div><div class="actions">${[100,500,1000,10000].map(n=>`<button class="btn" onclick="app.devAmount(${n})">${n.toLocaleString('de-DE')}</button>`).join('')} <button class="btn gold" onclick="app.addDevCoins()">Münzen hinzufügen</button></div><h3>Entwicklungsprotokoll</h3>${state.devLog.slice(0,20).map(x=>`<p class="dev-entry">${new Date(x.at).toLocaleString('de-DE')} · +${x.amount.toLocaleString('de-DE')} · Bestand ${x.balance.toLocaleString('de-DE')}</p>`).join('')||'<p class="muted">Noch keine Buchungen.</p>'}`:'<p class="muted">Deaktiviert in der veröffentlichten Version. Testgutschriften sind nur lokal über einen Entwicklungsserver mit ?dev=1 möglich.</p>'}</section></section>`);}
-function toggleRow(key,label,value){return `<div class="setting-row"><span>${label}</span><div role="switch" aria-checked="${value}" class="toggle ${value?'on':''}" onclick="app.toggle('${key}')"></div></div>`;}
-function setTheme(theme){state.theme=theme;persist();if($('#themeChoice'))$('#themeChoice').value=theme;}
-function toggle(key){state[key]=!state[key];persist();settings();}
-function setLanguage(lang){state.language=lang;persist();toast(lang==='en'?'Language saved.':'Sprache gespeichert.');}
-function setDevAmount(amount){const input=$('#devAmount');if(input)input.value=amount;}
-function addDevCoins(){if(!devEnvironment()){toast('Entwicklungsmodus ist hier deaktiviert.');return;}const amount=Number($('#devAmount')?.value);if(!Number.isSafeInteger(amount)||amount<1||amount>1e9){toast('Gib eine ganze Zahl zwischen 1 und 1.000.000.000 ein.');return;}state.coins+=amount;state.devLog.unshift({at:Date.now(),amount,balance:state.coins});state.devLog=state.devLog.slice(0,200);persist();settings();toast(`+${amount.toLocaleString('de-DE')} Testmünzen.`);}
-function profile(){render(`<section class="panel"><div class="page-head"><button class="back" onclick="app.menu()">← Zurück</button><h2>Profil</h2></div><h2>♚ Schachspieler</h2><p>Elo <b class="gold-text">${state.elo}</b> · XP <b class="gold-text">${state.xp}</b> · Level <b class="gold-text">${xpLevel(state.xp)}</b></p><p>Siege ${state.stats.wins} · Niederlagen ${state.stats.losses} · Remis ${state.stats.draws}</p><h3>Ergebnisse</h3>${state.stats.history.slice(0,20).map(x=>`<div class="history-row">${safe(x.bot)} · ${safe(x.result)} · Elo ${x.delta>=0?'+':''}${x.delta} · +${x.coins} Münzen</div>`).join('')||'<p class="muted">Noch keine Bot-Partien.</p>'}</section>`);}
-
-Object.assign(window,{app:{menu,shop,settings,profile,inventory,mode:setMode,bot:setBot,color:setColor,start,undo,navigate,promote,closeModal,shopTab,buySet,equipSet,buyPotion,buyCustom,activate,deactivate,previewSet,theme:setTheme,toggle,language:setLanguage,devAmount:setDevAmount,addDevCoins}});
-updateHeader();menu();
+const STORE='chessBotFriends.master.v1';
+const defaults={elo:1000,coins:500,points:0,energy:5,energyDay:'',streak:0,lastPlayDay:'',league:'Bronze',language:'de',mode:'bot',color:'w',bot:4,equipped:'classic',owned:['classic'],inventory:{},active:{},stats:{wins:0,losses:0,draws:0,games:0},coinHistory:[]};
+function load(){try{const old=JSON.parse(localStorage.getItem(STORE)||'{}');return {...defaults,...old,owned:Array.isArray(old.owned)?old.owned:['classic'],inventory:old.inventory||{},active:old.active||{},stats:{...defaults.stats,...(old.stats||{})},coinHistory:Array.isArray(old.coinHistory)?old.coinHistory:[]};}catch{return {...defaults,owned:['classic'],inventory:{},active:{},stats:{...defaults.stats},coinHistory:[]};}}
+const s=load(),$=q=>document.querySelector(q),main=$('#main');
+const bots=[['Easy',200,'Einsteiger – einfache, gelegentlich zufällige Züge.'],['Beginner',400,'Lernt die Figuren zu entwickeln und einfache Schläge zu sehen.'],['Rookie',600,'Sucht nach Materialgewinnen und einfachen Drohungen.'],['Amateur',800,'Spielt solide, übersieht aber noch taktische Ideen.'],['Intermediate',1000,'Balanciert Entwicklung, Material und Königssicherheit.'],['Advanced',1200,'Berechnet kurze Varianten und vermeidet einfache Fehler.'],['Expert',1400,'Stärkeres taktisches Spiel mit aktiver Verteidigung.'],['Master',1600,'Sucht gute Varianten und strategische Felder.'],['International Master',1800,'Starke Kandidatenzüge und genauere Berechnung.'],['Grandmaster',2000,'Stärkste lokale Stufe mit mehrstufiger Variantenprüfung.']];
+const sets=[['classic','Klassisch',0,'#ead7b3','#79583c'],['ocean','Ozean',150,'#d7f4f4','#167d91'],['forest','Wald',200,'#e5f0d7','#557746'],['rose','Rosé',250,'#ffe0e8','#bb6478'],['night','Nacht',300,'#bfc9e3','#424267'],['gold','Gold',400,'#fff0bd','#bd8738'],['marble','Marmor',450,'#f1f3f4','#53616d'],['carbon','Carbon',500,'#d6d8d9','#3c4248'],['sunset','Sonnenuntergang',550,'#ffe2b7','#9e4264'],['ice','Eis',550,'#eafaff','#588aaa'],['emerald','Smaragd',600,'#e3f3d9','#247353']];
+const potions=[{minutes:5,bonus:10,price:100},{minutes:15,bonus:15,price:250},{minutes:30,bonus:20,price:450},{minutes:60,bonus:30,price:800}];
+const glyph={w:{k:'♔',q:'♕',r:'♖',b:'♗',n:'♘',p:'♙'},b:{k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'}},pieceScore={p:100,n:320,b:330,r:500,q:900,k:20000};
+const leagues=[['Bronze',0],['Silver',1100],['Gold',1300],['Platinum',1550],['Diamond',1800],['Champion',2100]];
+let game=new Chess(),history=[],ply=0,selected=null,ended=false,busy=false,clocks={w:900,b:900},clockTimer=null,toastTimer=null,shopTabNow='sets',promotePending=null;
+const dayKey=()=>new Date().toISOString().slice(0,10),format=n=>Number(n||0).toLocaleString(s.language==='de'?'de-DE':'en-US'),esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function toast(msg){const el=$('#toast');el.textContent=msg;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2400);}
+function save(){try{localStorage.setItem(STORE,JSON.stringify(s));}catch(e){console.error(e);toast('Speichern fehlgeschlagen: Gerätespeicher nicht verfügbar.');}header();}
+function league(){let ix=0;for(let i=0;i<leagues.length;i++)if(s.elo>=leagues[i][1])ix=i;const [name,min]=leagues[ix],next=leagues[ix+1]?.[1]||min+500;return {name,progress:Math.min(100,Math.round((s.elo-min)/(next-min)*100)),next};}
+function header(){const elo=$('#eloValue'),coin=$('#coinValue');if(elo)elo.textContent=format(s.elo);if(coin)coin.textContent=format(s.coins);const l=league();const active=Object.entries(s.active).filter(([,x])=>x.endsAt>Date.now()).map(([,x])=>`${x.type==='elo'?'Elo':'Geld'}-Trank +${x.bonus}% ${clockText(Math.ceil((x.endsAt-Date.now())/1000))}`).join(' · ')||'Keine aktiven Tränke';const b=$('#statusBar');if(b)b.innerHTML=`<span class="chip">🔥 Serie <b>${s.streak}</b></span><span class="chip">⚡ Energie <b>${s.energy}/5</b></span><span class="chip">🪙 Münzen <b>${format(s.coins)}</b></span><span class="chip">⭐ Punkte <b>${format(s.points)}</b></span><span class="chip">🏆 ${l.name} <b>${l.progress}%</b></span><span class="chip">Elo <b>${format(s.elo)}</b></span><span class="chip">${active}</span>`;}
+function clockText(seconds){return `${Math.floor(seconds/60)}:${String(seconds%60).padStart(2,'0')}`;}
+function page(html){main.innerHTML=html;window.scrollTo({top:0,behavior:'smooth'});}
+function menu(){const en=s.language==='en';page(`<div class="hero"><h1>♟ Chess Bot and Friends</h1><p class="muted">${en?'Play chess against a bot or a friend':'Spiele Schach gegen einen Bot oder einen Freund'}</p></div><section class="panel setup"><h2 class="panel-title">${en?'Play':'Spielen'}</h2><div class="mode-row"><button class="${s.mode==='bot'?'gold':''}" onclick="app.mode('bot')">${en?'Play a bot':'Gegen einen Bot'}</button><button class="${s.mode==='friend'?'gold':''}" onclick="app.mode('friend')">${en?'Play a friend':'Mit einem Freund'}</button></div>${s.mode==='bot'?`<h3>${en?'Choose your opponent':'Bot auswählen'} – Name und Elo</h3><div class="bot-grid">${bots.map((b,i)=>`<article class="bot-card ${Number(s.bot)===i?'selected':''}" onclick="app.bot(${i})"><div class="bot-name"><span>${b[0]}</span><span class="goldtext">${b[1]} Elo</span></div><p>${b[2]}</p></article>`).join('')}</div><div class="row"><label for="color">${en?'Your color':'Deine Farbe'}</label><select class="select" id="color" onchange="app.color(this.value)"><option value="w" ${s.color==='w'?'selected':''}>${en?'White':'Weiß'}</option><option value="b" ${s.color==='b'?'selected':''}>${en?'Black':'Schwarz'}</option></select></div>`:`<p class="muted">${en?'Two players take turns on this device. The board rotates after every move.':'Zwei Personen spielen abwechselnd an einem Gerät. Nach jedem Zug dreht sich das Brett.'}</p>`}<div class="row"><span>${en?'Equipped set':'Ausgerüstetes Set'}: <b class="goldtext">${safeName(equippedSet()[1])}</b></span><button onclick="app.shop()">${en?'Change in shop':'Im Shop wechseln'}</button></div><div class="actions"><button class="gold" onclick="app.start()">${en?'Start game':'Spiel starten'}</button><button onclick="app.shop()">🛒 ${en?'Shop':'Shop'}</button><button onclick="app.settings()">⚙ ${en?'Settings':'Einstellungen'}</button><button onclick="app.profile()">👤 ${en?'Profile':'Profil'}</button><button onclick="app.inventory()">🎒 ${en?'Inventory':'Inventar'}</button></div></section>`);}
+function safeName(name){return esc(name);}
+function setMode(mode){s.mode=mode;save();menu();}function setBot(index){s.bot=Math.max(0,Math.min(9,Number(index)||0));save();menu();}function setColor(c){s.color=c;save();}
+function equippedSet(){return sets.find(x=>x[0]===s.equipped)||sets[0];}
+function start(){if(s.mode==='bot'&&s.energy<1){toast(s.language==='de'?'Keine Energie mehr.':'No energy left.');return;}if(s.mode==='bot'){s.energy--;save();}game=new Chess();history=[];ply=0;selected=null;ended=false;busy=false;promotePending=null;clocks={w:900,b:900};const en=s.language==='en';page(`<section class="game"><div class="turn" id="turn"></div><div class="clocks"><div class="clock" id="clockw"><span>${en?'White':'Weiß'}</span><strong id="timew">15:00</strong></div><div class="clock" id="clockb"><span>${en?'Black':'Schwarz'}</span><strong id="timeb">15:00</strong></div></div><div class="board" id="board"></div><div class="game-actions"><button onclick="app.menu()">${en?'Menu':'Menü'}</button><button id="undo" onclick="app.undo()">◀ ${en?'Back':'Zurück'}</button><button id="redo" onclick="app.navigate(1)">${en?'Forward':'Weiter'} ▶</button><button onclick="app.start()">${en?'Restart':'Neu starten'}</button></div><div class="moves" id="moves"></div></section>`);draw();clearInterval(clockTimer);clockTimer=setInterval(tick,1000);if(s.mode==='bot'&&s.color==='b')setTimeout(botMove,350);}
+function boardPos(){if(ply===history.length)return game;const p=new Chess();history.slice(0,ply).forEach(m=>p.move({from:m.from,to:m.to,promotion:m.promotion||'q'}));return p;}
+function draw(){const el=$('#board');if(!el)return;const pos=boardPos(),set=equippedSet(),rotated=(s.mode==='friend'&&pos.turn()==='b')||(s.mode==='bot'&&s.color==='b');el.className='board'+(rotated?' rotated':'');el.style.setProperty('--light',set[3]);el.style.setProperty('--dark',set[4]);el.replaceChildren();const matrix=pos.board(),last=history[ply-1];for(let dr=0;dr<8;dr++)for(let dc=0;dc<8;dc++){const r=rotated?7-dr:dr,c=rotated?7-dc:dc,sq='abcdefgh'[c]+(8-r),p=matrix[r][c],button=document.createElement('button');button.className='cell '+((r+c)%2?'dark':'light');button.setAttribute('aria-label',sq+(p?` ${p.color==='w'?'white':'black'} ${p.type}`:''));if(selected===sq)button.classList.add('selected');if(last&&(last.from===sq||last.to===sq))button.classList.add('last');if(selected&&ply===history.length){const mv=game.moves({square:selected,verbose:true}).find(m=>m.to===sq);if(mv){button.classList.add('legal');if(p||mv.flags.includes('e'))button.classList.add('capture');}}if(p){const span=document.createElement('span');span.className=`piece ${p.color==='w'?'white':'black'}`;span.textContent=glyph[p.color][p.type];if(p.type==='k'&&p.color===pos.turn()&&pos.isCheck()){span.classList.add(pos.isCheckmate()?'mate':'king-check');button.classList.add(pos.isCheckmate()?'mate':'check');}button.append(span);}button.onclick=()=>click(sq);el.append(button);}updateTurn(pos);const u=$('#undo'),r=$('#redo');if(u)u.disabled=ply===0;if(r)r.disabled=ply===history.length;const moveEl=$('#moves');if(moveEl)moveEl.textContent=history.length?`Zug ${Math.ceil(ply/2)} · ${history.slice(0,ply).map(m=>m.san).join(' ')}`:'Partie beginnt';}
+function updateTurn(pos){const t=$('#turn');if(!t)return;let text=pos.isCheckmate()?`Schachmatt · ${pos.turn()==='w'?'Schwarz':'Weiß'} gewinnt`:pos.isStalemate()?'Patt':pos.isDraw()?'Remis':`Am Zug: ${pos.turn()==='w'?'Weiß':'Schwarz'}${pos.isCheck()?' · Schach':''}`;t.textContent=text;t.classList.toggle('check',pos.isCheck());t.classList.toggle('mate',pos.isCheckmate());$('#clockw').classList.toggle('active',!ended&&pos.turn()==='w');$('#clockb').classList.toggle('active',!ended&&pos.turn()==='b');}
+function click(sq){if(ended||busy||ply!==history.length||game.isGameOver()||(s.mode==='bot'&&game.turn()!==s.color))return;if(selected){const move=game.moves({square:selected,verbose:true}).find(m=>m.to===sq);if(move){if(move.promotion){promoteDialog(selected,sq);return;}playMove({from:selected,to:sq});return;}}const piece=game.get(sq);selected=piece&&piece.color===game.turn()?sq:null;draw();}
+function promoteDialog(from,to){promotePending={from,to};const white=game.turn()==='w',entries=white?[['q','♕ Dame'],['r','♖ Turm'],['b','♗ Läufer'],['n','♘ Springer']]:[['q','♛ Dame'],['r','♜ Turm'],['b','♝ Läufer'],['n','♞ Springer']];$('#modal').classList.add('open');$('#modal').innerHTML=`<div class="dialog"><h2>Bauernumwandlung</h2><div class="actions">${entries.map(([id,label])=>`<button onclick="app.promote('${id}')">${label}</button>`).join('')}</div></div>`;}
+function promote(piece){if(promotePending){playMove({...promotePending,promotion:piece});promotePending=null;}}
+function playMove(move){try{const done=game.move({...move,promotion:move.promotion||'q'});history=game.history({verbose:true});ply=history.length;selected=null;closeModal();draw();if(game.isGameOver())finish();else if(s.mode==='bot')setTimeout(botMove,250);}catch(e){console.error(e);toast('Ungültiger Zug.');}}
+function navigate(delta){ply=Math.max(0,Math.min(history.length,ply+delta));selected=null;draw();}
+function undo(){if(!history.length||ended)return;game.undo();if(s.mode==='bot'&&game.history().length&&game.turn()!==s.color)game.undo();history=game.history({verbose:true});ply=history.length;selected=null;draw();}
+function evaluate(pos,side){const board=pos.board();let score=0;for(let r=0;r<8;r++)for(let c=0;c<8;c++){const p=board[r][c];if(!p)continue;let val=pieceScore[p.type];const center=7-Math.abs(3.5-r)-Math.abs(3.5-c);if(p.type==='p')val+=((p.color==='w'?6-r:r-1)*5)+center*2;if('nb'.includes(p.type))val+=center*7;if(p.type==='k'&&pos.history().length>20)val+=center*2;score+=(p.color===side?val:-val);}if(pos.isCheck())score+=pos.turn()===side?-35:35;return score;}
+function search(pos,depth,alpha,beta,side){if(depth===0||pos.isGameOver())return evaluate(pos,side);const moves=pos.moves({verbose:true});if(!moves.length)return pos.isCheck()?(pos.turn()===side?-50000:50000):0;const maximizing=pos.turn()===side;let best=maximizing?-Infinity:Infinity;for(const m of moves){pos.move({from:m.from,to:m.to,promotion:m.promotion||'q'});const val=search(pos,depth-1,alpha,beta,side);pos.undo();if(maximizing){best=Math.max(best,val);alpha=Math.max(alpha,best);}else{best=Math.min(best,val);beta=Math.min(beta,best);}if(beta<=alpha)break;}return best;}
+function chooseMove(){const idx=Number(s.bot),moves=game.moves({verbose:true}),side=game.turn();if(!moves.length)return null;const depth=idx>=8?2:1,ranked=[];for(const m of moves){game.move({from:m.from,to:m.to,promotion:m.promotion||'q'});let score=search(game,depth-1,-Infinity,Infinity,side);game.undo();score+=(m.captured?pieceScore[m.captured]*.3:0)+(m.promotion?pieceScore[m.promotion]:0)+(m.san.includes('#')?50000:m.san.includes('+')?22:0);const center=7-Math.abs(3.5-(m.to.charCodeAt(0)-97))-Math.abs(3.5-(Number(m.to[1])-1));score+=center*(idx+1)*1.5;score+=(Math.random()-.5)*(10-idx)*36;ranked.push({m,score});}ranked.sort((a,b)=>b.score-a.score);const blunder=[.55,.43,.34,.27,.2,.14,.1,.06,.025,.005][idx];if(Math.random()<blunder)return ranked[Math.floor(Math.random()*Math.min(ranked.length,Math.max(2,10-idx)))].m;return ranked[0].m;}
+function botMove(){if(ended||game.isGameOver()||game.turn()===s.color)return;busy=true;setTimeout(()=>{if(ended)return busy=false;const m=chooseMove();busy=false;if(m)playMove({from:m.from,to:m.to,promotion:m.promotion||'q'});},100);}
+function tick(){if(ended||!game||ply!==history.length||busy)return;const c=game.turn();clocks[c]=Math.max(0,clocks[c]-1);$('#timew').textContent=clockText(clocks.w);$('#timeb').textContent=clockText(clocks.b);if(clocks[c]===0){ended=true;clearInterval(clockTimer);const winner=c==='w'?'Schwarz':'Weiß';$('#turn').textContent=`Zeit abgelaufen · ${winner} gewinnt`;if(s.mode==='bot')finish('timeout',c==='w'?'b':'w');}}
+function potionBonus(type){const now=Date.now();for(const [id,p] of Object.entries(s.active))if(!p||p.endsAt<=now)delete s.active[id];return Object.values(s.active).find(p=>p.type===type)||null;}
+function finish(reason=null,timeoutWinner=null){if(ended&&reason!=='timeout')return;ended=true;clearInterval(clockTimer);const draw=reason!=='timeout'&&!game.isCheckmate(),winner=timeoutWinner||(draw?null:(game.turn()==='w'?'b':'w'));let result=draw?'draw':(s.mode==='friend'?(winner==='w'?'white':'black'):(winner===s.color?'win':'loss'));let delta=0,earnedCoins=0,earnedPoints=0,eloBefore=s.elo,eloPotion=potionBonus('elo'),moneyPotion=potionBonus('money');if(s.mode==='bot'){const botElo=bots[s.bot][1],cap=botElo*2;if(result==='win'&&s.elo<cap){const base=Math.max(1,Math.min(28,Math.round(20+(botElo-s.elo)*.035)));delta=Math.min(cap-s.elo,Math.round(base*(1+(eloPotion?.bonus||0)/100)));}else if(result==='loss')delta=-Math.max(3,Math.min(28,Math.round(16+(s.elo-botElo)*.015)));s.elo=Math.max(100,s.elo+delta);const coinBase=result==='win'?30:result==='draw'?12:5;earnedCoins=Math.round(coinBase*(1+(moneyPotion?.bonus||0)/100));earnedPoints=result==='win'?100:result==='draw'?50:20;s.coins+=earnedCoins;s.points+=earnedPoints;s.stats[result==='win'?'wins':result==='loss'?'losses':'draws']++;s.stats.games++;updateStreak();logCoins(earnedCoins,'Partie');if(result==='win'&&game.isCheckmate())s.points+=25;save();}const title=result==='win'?'Du hast gewonnen!':result==='loss'?'Der Bot gewinnt':result==='white'?'Weiß gewinnt!':result==='black'?'Schwarz gewinnt!':'Remis';$('#modal').classList.add('open');$('#modal').innerHTML=`<div class="dialog result"><h2>${title}</h2>${s.mode==='bot'?`<p>Elo: ${eloBefore} → ${s.elo} (${delta>=0?'+':''}${delta})</p><p>+${format(earnedCoins)} Münzen · +${format(earnedPoints)} Punkte</p><p>Elo-Bonus ${eloPotion?.bonus||0}% · Münzbonus ${moneyPotion?.bonus||0}%</p>`:''}<button class="gold" onclick="app.start()">Nochmal spielen</button> <button onclick="app.menu();app.closeModal()">Hauptmenü</button></div>`;}
+function updateStreak(){const today=dayKey(),last=s.lastPlayDay;if(last!==today){if(last===new Date(Date.now()-86400000).toISOString().slice(0,10))s.streak++;else s.streak=1;s.lastPlayDay=today;}}
+function logCoins(amount,reason){if(amount)s.coinHistory.unshift({amount,reason,at:Date.now(),balance:s.coins});s.coinHistory=s.coinHistory.slice(0,100);}
+function renderTimers(){header();}
+function previewMarkup(set,large=false){let html='';const back=['♜','♞','♝','♛','♚','♝','♞','♜'];for(let r=0;r<8;r++)for(let c=0;c<8;c++){let char='';if(r===0||r===7)char=back[c];else if(r===1||r===6)char='♟';if(r>=6)char=({♜:'♖',♞:'♘',♝:'♗',♛:'♕',♚:'♔',♟:'♙'}[char]||'');html+=`<span class="sqprev ${(r+c)%2?'dark':''}" style="--a:${set[3]};--b:${set[4]};color:${r>=6?'#f8fafc':'#1c2028'}">${char}</span>`;}return `<div class="preview ${large?'large':''}">${html}</div>`;}
+function shop(){shopTabNow='sets';page(`<section class="panel"><div class="page-head"><button onclick="app.menu()">← ${s.language==='de'?'Zurück':'Back'}</button><h2>${s.language==='de'?'Shop':'Shop'}</h2><b class="goldtext">🪙 ${format(s.coins)}</b></div><div class="tabs"><button class="tab active" onclick="app.shopTab('sets')">Schachbrett-Sets</button><button class="tab" onclick="app.shopTab('elo')">Elo-Tränke</button><button class="tab" onclick="app.shopTab('money')">Geld-Tränke</button><button class="tab" onclick="app.shopTab('history')">Kaufhistorie</button></div><div id="shopItems"></div></section>`);renderShopTab('sets');}
+function shopTab(tab){shopTabNow=tab;document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.getAttribute('onclick')===`app.shopTab('${tab}')`));renderShopTab(tab);}
+function renderShopTab(tab){const el=$('#shopItems');if(!el)return;if(tab==='sets'){el.innerHTML=`<div class="shop-grid">${sets.map(set=>{const owned=s.owned.includes(set[0]),equipped=s.equipped===set[0];return `<article class="shop-card">${previewMarkup(set)}<h3>${safeName(set[1])} Set</h3><p>Brett und passende weiße & schwarze Figuren.</p><b class="goldtext">${set[2]?`${set[2]} 🪙`:'Kostenlos'}</b><button style="width:100%;margin-top:8px" onclick="app.previewSet('${set[0]}')">Große Vorschau</button><div class="card-actions">${owned?`<button disabled>Gekauft</button><button class="${equipped?'':'gold'}" ${equipped?'disabled':''} onclick="app.equipSet('${set[0]}')">${equipped?'Ausgerüstet':'Ausrüsten'}</button>`:`<button class="gold" onclick="app.buySet('${set[0]}')">Kaufen</button>`}</div></article>`;}).join('')}</div>`;return;}if(tab==='history'){el.innerHTML=`<h3>Kauf- und Münzhistorie</h3>${s.coinHistory.map(x=>`<div class="setting-row"><span>${esc(x.reason)} · ${new Date(x.at).toLocaleString(s.language==='de'?'de-DE':'en-US')}</span><b class="goldtext">${x.amount>=0?'+':''}${format(x.amount)} · ${format(x.balance)}</b></div>`).join('')||'<p class="muted">Noch keine Buchungen.</p>'}`;return;}const type=tab;el.innerHTML=`<div class="shop-grid">${potions.map(p=>{const id=`${type}-${p.minutes}-${p.bonus}`,item=s.inventory[id],active=s.active[id];return `<article class="shop-card"><div style="font-size:32px">${type==='elo'?'🧪':'💰'}</div><h3>${type==='elo'?'Elo':'Geld'}-Trank · ${p.minutes} Min.</h3><p>+${p.bonus}% Bonus auf ${type==='elo'?'Elo-Gewinne':'Münzbelohnungen'}.</p><b class="goldtext">${p.price} Münzen · Besitz ${item?.count||0}</b><div class="card-actions"><button class="gold" onclick="app.buyPotion('${type}',${p.minutes},1)">1 kaufen</button><button class="gold" onclick="app.buyPotion('${type}',${p.minutes},10)">10 kaufen</button></div><div class="row"><input class="field" id="qty-${id}" type="number" min="1" max="999" placeholder="Anzahl"><button onclick="app.buyCustom('${type}',${p.minutes})">Eigene Anzahl</button></div>${active?`<p class="goldtext">Aktiv · ${clockText(Math.ceil((active.endsAt-Date.now())/1000))}</p><button onclick="app.deactivate('${id}')">Deaktivieren</button>`:item?.count?`<button class="gold" onclick="app.activate('${id}')">Aktivieren</button>`:''}</article>`;}).join('')}</div>`;}
+function buySet(id){const set=sets.find(x=>x[0]===id);if(!set||s.owned.includes(id))return;if(s.coins<set[2])return toast('Nicht genug Münzen.');s.coins-=set[2];s.owned.push(id);logCoins(-set[2],`Set ${set[1]}`);save();renderShopTab('sets');toast('Set gekauft – jetzt ausrüsten.');}
+function equipSet(id){if(!s.owned.includes(id))return toast('Kaufe das Set zuerst.');s.equipped=id;save();renderShopTab('sets');toast(`${sets.find(x=>x[0]===id)[1]} ausgerüstet.`);}
+function previewSet(id){const set=sets.find(x=>x[0]===id);if(!set)return;$('#modal').classList.add('open');$('#modal').innerHTML=`<div class="dialog"><h2>${safeName(set[1])} Set</h2><p>Komplettes Schachbrett mit passenden weißen und schwarzen Figuren.</p>${previewMarkup(set,true)}${s.owned.includes(id)?`<button class="gold" onclick="app.equipSet('${id}')">Ausrüsten</button>`:`<button class="gold" onclick="app.buySet('${id}')">Kaufen · ${set[2]} Münzen</button>`} <button onclick="app.closeModal()">Schließen</button></div>`;}
+function buyPotion(type,minutes,count){const p=potions.find(x=>x.minutes===minutes);if(!p||!Number.isInteger(count)||count<1||count>999)return toast('Ungültige Menge.');if(s.coins<p.price*count)return toast('Nicht genug Münzen.');const id=`${type}-${p.minutes}-${p.bonus}`;s.coins-=p.price*count;s.inventory[id]||={type,minutes:p.minutes,bonus:p.bonus,count:0};s.inventory[id].count+=count;logCoins(-p.price*count,`${count} ${type}-Trank`);save();renderShopTab(type);}
+function buyCustom(type,minutes){const p=potions.find(x=>x.minutes===minutes),n=Number($(`#qty-${type}-${minutes}-${p?.bonus}`)?.value);if(!Number.isSafeInteger(n)||n<1||n>999)return toast('Anzahl 1–999 eingeben.');buyPotion(type,minutes,n);}
+function activate(id){const item=s.inventory[id];if(!item||item.count<1)return toast('Kein Trank verfügbar.');if(Object.values(s.active).some(x=>x.type===item.type&&x.endsAt>Date.now()))return toast('Ein Trank dieser Kategorie ist bereits aktiv.');item.count--;s.active[id]={type:item.type,bonus:item.bonus,endsAt:Date.now()+item.minutes*60000};save();renderShopTab(shopTabNow);toast('Trank aktiviert.');}
+function deactivate(id){delete s.active[id];save();renderShopTab(shopTabNow);toast('Trank deaktiviert.');}
+function inventory(){page(`<section class="panel"><div class="page-head"><button onclick="app.menu()">← Zurück</button><h2>Inventar</h2><button onclick="app.shop()">Zum Shop</button></div><h3>Elo-Tränke</h3><div class="inventory">${inventoryPotions('elo')}</div><h3>Geld-Tränke</h3><div class="inventory">${inventoryPotions('money')}</div><h3>Schachbrett-Sets</h3><div class="shop-grid">${sets.filter(x=>s.owned.includes(x[0])).map(x=>`<article class="shop-card">${previewMarkup(x)}<h3>${safeName(x[1])}</h3><button class="gold" ${s.equipped===x[0]?'disabled':''} onclick="app.equipSet('${x[0]}')">${s.equipped===x[0]?'Ausgerüstet':'Ausrüsten'}</button></article>`).join('')}</div></section>`);}
+function inventoryPotions(type){const rows=Object.entries(s.inventory).filter(([,x])=>x.type===type);if(!rows.length)return'<p class="muted">Keine Tränke vorhanden.</p>';return rows.map(([id,x])=>{const active=s.active[id];return `<article class="inventory-card"><b>${type==='elo'?'Elo':'Geld'}-Trank · ${x.minutes} Min.</b><p>Anzahl: ${x.count} · Kaufstatus: Gekauft</p>${active?`<p class="goldtext">Aktiv +${x.bonus}% · ${clockText(Math.ceil((active.endsAt-Date.now())/1000))}</p><button onclick="app.deactivate('${id}')">Deaktivieren</button>`:x.count?`<button class="gold" onclick="app.activate('${id}')">Aktivieren</button>`:''}</article>`;}).join('');}
+function devEnabled(){return ['localhost','127.0.0.1'].includes(location.hostname)&&new URLSearchParams(location.search).get('dev')==='1';}
+function settings(){const en=s.language==='en';page(`<section class="panel" style="max-width:700px;margin:auto"><div class="page-head"><button onclick="app.menu()">← ${en?'Back':'Zurück'}</button><h2>${en?'Settings':'Einstellungen'}</h2></div><div class="setting-row"><label>${en?'Language':'Sprache'}</label><select class="select" onchange="app.language(this.value)"><option value="de" ${s.language==='de'?'selected':''}>Deutsch</option><option value="en" ${s.language==='en'?'selected':''}>English</option></select></div><h3>Entwicklungsmodus</h3>${devEnabled()?`<p class="muted">Nur lokal aktiv, nicht in der veröffentlichten GitHub-Pages-Version.</p><div class="actions">${[100,500,1000,10000].map(n=>`<button onclick="app.setDev(${n})">${format(n)}</button>`).join('')}</div><div class="row"><input class="field" id="devCoins" type="number" min="0" max="1000000000" placeholder="Eigene Anzahl"><button class="gold" onclick="app.setDev()">Übernehmen</button></div>`:'<p class="muted">Münzestand festlegen ist nur auf einem lokalen Entwicklungsserver mit ?dev=1 verfügbar. Auf der veröffentlichten Seite ist es deaktiviert.</p>'}</section>`);}
+function setLanguage(lang){s.language=lang;document.documentElement.lang=lang;save();menu();}
+function setDev(amount){if(!devEnabled())return toast('Entwicklungsmodus ist deaktiviert.');const n=amount===undefined?Number($('#devCoins')?.value):Number(amount);if(!Number.isSafeInteger(n)||n<0||n>1e9)return toast('Gib eine ganze Zahl bis 1.000.000.000 ein.');const delta=n-s.coins;s.coins=n;logCoins(delta,'Entwicklungsmodus');save();settings();}
+function profile(){const l=league();page(`<section class="panel"><div class="page-head"><button onclick="app.menu()">← Zurück</button><h2>Profil</h2></div><h2>♚ Schachspieler</h2><p>Elo <b class="goldtext">${format(s.elo)}</b> · Liga <b class="goldtext">${l.name}</b></p><p>⭐ ${format(s.points)} Punkte · ⚡ ${s.energy}/5 Energie · 🔥 ${s.streak} Tage</p><p>Partien ${s.stats.games} · Siege ${s.stats.wins} · Niederlagen ${s.stats.losses} · Remis ${s.stats.draws}</p><button onclick="app.shopTab('history');app.shop()">Münzhistorie im Shop</button></section>`);}
+function closeModal(){const m=$('#modal');m.classList.remove('open');m.replaceChildren();}
+Object.assign(window,{app:{menu,shop,settings,profile,inventory,mode:setMode,bot:setBot,color:setColor,start,undo,navigate,click,promote,closeModal,shopTab,buySet,equipSet,previewSet,buyPotion,buyCustom,activate,deactivate,language:setLanguage,setDev}});
+// Recover one energy point per 30 minutes, up to five. Expired potion timers are discarded on load.
+const today=dayKey();if(s.energyDay!==today){s.energy=Math.min(5,s.energy+Math.max(0,Math.floor((Date.now()-(Number(s.lastEnergyAt)||Date.now()))/1800000)));s.energyDay=today;s.lastEnergyAt=Date.now();}for(const [id,p] of Object.entries(s.active))if(!p||p.endsAt<=Date.now())delete s.active[id];document.documentElement.lang=s.language;save();menu();
